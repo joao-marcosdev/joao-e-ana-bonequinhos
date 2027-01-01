@@ -15,6 +15,10 @@ namespace JoaoEAna
         [STAThread]
         static void Main(string[] args)
         {
+            try { Abrir(args); } catch (UnauthorizedAccessException) { }      // já está aberto como administrador: esta cópia não pode falar com ele
+        }
+        static void Abrir(string[] args)
+        {
             bool primeiro;
             using (new Mutex(true, "JoaoEAna-bonecos", out primeiro))      // não deixa abrir dois ao mesmo tempo
             using (var mostrar = new EventWaitHandle(false, EventResetMode.AutoReset, "JoaoEAna-mostrar"))
@@ -68,7 +72,6 @@ namespace JoaoEAna
     class Palco : ApplicationContext
     {
         const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run", NomeInicio = "JoaoEAna", Site = "https://joao-marcosdev.github.io/presenteanonovo/";
-        const int LarguraBase = 340, AlturaBase = 270, Margem = 8;             // tamanho de cada janelinha, antes da escala
 
         readonly Historia historia = new Historia();
         readonly Config config = Config.Ler();
@@ -120,15 +123,15 @@ namespace JoaoEAna
             Arrastar(dt);
             historia.Avancar(dt);
             Boneco ele = historia.Ele, ela = historia.Ela;
-            if (historia.Juntos) { janelaB.Sumir(); Pintar(janelaA, historia.Par.X, historia.Par.Y, historia.Par); }
-            else if (historia.Rodando) { janelaB.Sumir(); Pintar(janelaA, (ele.X + ela.X) / 2, 0, ele.Plano < ela.Plano ? new[] { ele, ela } : new[] { ela, ele }); }      // quem passa na frente é desenhado por último
-            else { Pintar(janelaA, ele.X, ele.Y, ele); Pintar(janelaB, ela.X, ela.Y, ela); }
+            if (historia.Juntos) { Pintar(janelaA, historia.Par.X, historia.Par.Y, historia.Par); janelaB.Sumir(); }      // primeiro aparece, depois some: nenhum dos dois pisca
+            else if (historia.Rodando) { Pintar(janelaA, (ele.X + ela.X) / 2, 0, ele.Plano < ela.Plano ? new[] { ele, ela } : new[] { ela, ele }); janelaB.Sumir(); }      // quem passa na frente é desenhado por último
+            else { Pintar(janelaB, ela.X, ela.Y, ela); Pintar(janelaA, ele.X, ele.Y, ele); }
         }
         void Pintar(Janela j, double x, double y, params Boneco[] quem)
         {
             double e = historia.Escala;
-            var tam = new Size((int)(LarguraBase * e), (int)(AlturaBase * e));
-            int esq = area.Left + (int)Math.Round(x) - tam.Width / 2, topo = area.Bottom - (int)Math.Round(y) + (int)(Margem * e) - tam.Height;
+            var tam = new Size((int)(Historia.LarguraBase * e), (int)(Historia.AlturaBase * e));
+            int esq = area.Left + (int)Math.Round(x) - tam.Width / 2, topo = area.Bottom - (int)Math.Round(y) + (int)(Historia.Margem * e) - tam.Height;
             j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, area.Left - esq, area.Bottom - topo, quem));
         }
         void Medir()                                 // o chão é a borda de cima da barra de tarefas
@@ -166,10 +169,7 @@ namespace JoaoEAna
         void SoltarMouse()
         {
             if (arrastando != null) { var b = arrastando; arrastando = null; historia.Largar(b, velX, velY); }
-            else if (candidato != null)
-            {
-                historia.Coracoes(candidato.X, 6); historia.Pedir("beijo");
-            }
+            else if (candidato != null) historia.Carinho(candidato);
             candidato = null;
         }
 

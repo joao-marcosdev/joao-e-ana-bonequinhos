@@ -35,3 +35,5 @@ O programa fica em `bin\Release\net46\JoaoEAna.exe`.
 ## Como testar
 
 Compile com `-p:DefineConstants=TESTE` e rode `JoaoEAna.exe --teste pasta`, com uma pasta que já exista. Ele simula horas de uso sem abrir janela e grava `resultado.txt` e uma imagem de cada cena nessa pasta.
+
+Um terceiro argumento roda só uma parte: `1`, `1.5` ou `2` (tamanho), `casos` (situações difíceis), `bagunca1` (uso caótico; o número é a semente) ou `fotos`.
