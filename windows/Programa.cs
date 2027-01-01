@@ -68,7 +68,7 @@ namespace JoaoEAna
     class Palco : ApplicationContext
     {
         const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run", NomeInicio = "JoaoEAna", Site = "https://joao-marcosdev.github.io/presenteanonovo/";
-        const int LarguraBase = 300, AlturaBase = 270, Margem = 8;             // tamanho de cada janelinha, antes da escala
+        const int LarguraBase = 340, AlturaBase = 270, Margem = 8;             // tamanho de cada janelinha, antes da escala
 
         readonly Historia historia = new Historia();
         readonly Config config = Config.Ler();
@@ -111,35 +111,41 @@ namespace JoaoEAna
         void Quadro()
         {
             double dt = cronometro.Elapsed.TotalSeconds; cronometro.Restart();
-            if ((proximaVerificacao -= dt) <= 0) { proximaVerificacao = 1; Medir(); if (mostrar.WaitOne(0)) Esconder(false); telaCheia = Win.TelaCheia(monitor); if (!menu.Visible) AplicarCamada(); }
+            if ((proximaVerificacao -= dt) <= 0) { proximaVerificacao = 1; Medir(); if (mostrar.WaitOne(0)) Esconder(false); telaCheia = Win.TelaCheia(monitor); if (!menu.Visible) AplicarCamada();
+#if TESTE
+                Teste.Comando(historia);
+#endif
+            }
             if (escondidos || telaCheia) { janelaA.Sumir(); janelaB.Sumir(); return; }
             Arrastar(dt);
             historia.Avancar(dt);
-            Pintar(janelaA, historia.Juntos ? historia.Par : historia.Ele, true);
-            if (historia.Juntos) janelaB.Sumir(); else Pintar(janelaB, historia.Ela, false);
+            Boneco ele = historia.Ele, ela = historia.Ela;
+            if (historia.Juntos) { janelaB.Sumir(); Pintar(janelaA, historia.Par.X, historia.Par.Y, historia.Par); }
+            else if (historia.Rodando) { janelaB.Sumir(); Pintar(janelaA, (ele.X + ela.X) / 2, 0, ele.Plano < ela.Plano ? new[] { ele, ela } : new[] { ela, ele }); }      // quem passa na frente é desenhado por último
+            else { Pintar(janelaA, ele.X, ele.Y, ele); Pintar(janelaB, ela.X, ela.Y, ela); }
         }
-        void Pintar(Janela j, Boneco b, bool particulas)
+        void Pintar(Janela j, double x, double y, params Boneco[] quem)
         {
             double e = historia.Escala;
             var tam = new Size((int)(LarguraBase * e), (int)(AlturaBase * e));
-            int esq = area.Left + (int)Math.Round(b.X) - tam.Width / 2, topo = area.Bottom - (int)Math.Round(b.Y) + (int)(Margem * e) - tam.Height;
-            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, b, area.Left - esq, area.Bottom - topo, particulas));
+            int esq = area.Left + (int)Math.Round(x) - tam.Width / 2, topo = area.Bottom - (int)Math.Round(y) + (int)(Margem * e) - tam.Height;
+            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, area.Left - esq, area.Bottom - topo, quem));
         }
         void Medir()                                 // o chão é a borda de cima da barra de tarefas
         {
             var t = Screen.PrimaryScreen; if (t == null) return;      // trocando de monitor: o Windows passa um instante sem nenhum
             monitor = t.Bounds; area = t.WorkingArea;
-            historia.Largura = area.Width;
             double nova = dpi * config.Tamanho;
-            if (nova != historia.Escala) { Desenhos.Esquecer(); historia.Escala = nova; }
+            if (nova != historia.Escala) Desenhos.Esquecer();
+            historia.Redimensionar(area.Width, nova);
         }
         void AplicarCamada() { Win.Camada(janelaB.Handle, config.NaFrente); Win.Camada(janelaA.Handle, config.NaFrente); }
 
         // ---------- mouse: clicar faz carinho, arrastar leva o boneco ----------
         void Apertar(Janela j)
         {
-            candidato = j == janelaB ? historia.Ela : historia.Juntos ? historia.Par : historia.Ele;
-            inicio = ultimo = Cursor.Position; velX = velY = 0; viApertado = false; j.Capture = true;
+            inicio = ultimo = Cursor.Position; double x = inicio.X - area.Left;
+            candidato = historia.Juntos ? historia.Par : j == janelaB || (historia.Rodando && Math.Abs(x - historia.Ela.X) < Math.Abs(x - historia.Ele.X)) ? historia.Ela : historia.Ele; velX = velY = 0; viApertado = false; j.Capture = true;
         }
         void Arrastar(double dt)
         {
@@ -171,9 +177,11 @@ namespace JoaoEAna
         ContextMenuStrip MontarMenu()
         {
             var m = new ContextMenuStrip();
-            Action<ToolStripItemCollection, string, string> cena = (onde, texto, nome) => onde.Add(texto, null, (o, e) => { Esconder(false); historia.Pedir(nome); });
-            cena(m.Items, "Beijar", "beijo"); cena(m.Items, "Abraçar", "abraco"); cena(m.Items, "Entregar a rosa", "flor"); cena(m.Items, "Girar no colo", "colo");
-            cena(m.Items, "Passear de mãos dadas", "maos"); cena(m.Items, "Sentar juntos", "sentar"); cena(m.Items, "Fazer caretas", "palhacada"); cena(m.Items, "Correr atrás dela", "corrida");
+            foreach (var grupo in Historia.Menu)
+            {
+                var sub = new ToolStripMenuItem(grupo.Key); m.Items.Add(sub);
+                for (int i = 0; i < grupo.Value.GetLength(0); i++) { string nome = grupo.Value[i, 1]; sub.DropDownItems.Add(grupo.Value[i, 0], null, (o, e) => { Esconder(false); historia.Pedir(nome); }); }
+            }
             m.Items.Add(new ToolStripSeparator());
             var tamanho = new ToolStripMenuItem("Tamanho");
             foreach (var t in new Dictionary<string, double> { { "Pequeno", 1 }, { "Médio", 1.5 }, { "Grande", 2 } })

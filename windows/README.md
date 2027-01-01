@@ -8,7 +8,8 @@ C# com Windows Forms, no .NET Framework 4.6, que já vem no Windows.
 | Arquivo | O que faz |
 |---|---|
 | `Programa.cs` | Começo do programa, relógio, mouse, menu e configurações |
-| `Historia.cs` | O "diretor": decide as cenas e calcula as posições |
+| `Historia.cs` | O "diretor": movimento, quedas, corações, balões e desenho |
+| `Cenas.cs` | As 28 cenas, a ordem em que aparecem e a lista do menu |
 | `Desenhos.cs` | Carrega a folha de desenhos e desenha cada quadro |
 | `Janela.cs` | Janela transparente e as funções do Windows que ela usa |
 | `Teste.cs` | Simulação automática, só na versão de teste |
@@ -26,6 +27,11 @@ O programa fica em `bin\Release\net46\JoaoEAna.exe`.
 
 ## Como criar uma cena
 
-1. Em `Historia.cs`, escreva um método `IEnumerator MinhaCena()`.
-2. Use `Juntar("nome-do-desenho", Lado)`, `Quadros(...)`, `Pausa(...)` e termine com `Soltar()`.
-3. Coloque o nome dela no dicionário `cenas` e na lista `ordem`.
+1. Em `Cenas.cs`, escreva um método `IEnumerator MinhaCena()`.
+2. Se os dois são um desenho só, use `Juntar("nome-do-desenho", Lado)`, `Quadros(...)`, `Pausa(...)` e termine com `Soltar()`.
+3. Se cada um tem o seu desenho, use `Anima(Ele, ...)`, `Anima(Ela, ...)`, `Cada(...)` e `Dizer(...)`, e coloque a distância entre os dois em `distancia`.
+4. Coloque o nome dela no dicionário `cenas` e em `Menu`. O teste avisa se uma cena ficar fora do menu.
+
+## Como testar
+
+Compile com `-p:DefineConstants=TESTE` e rode `JoaoEAna.exe --teste pasta`, com uma pasta que já exista. Ele simula horas de uso sem abrir janela e grava `resultado.txt` e uma imagem de cada cena nessa pasta.

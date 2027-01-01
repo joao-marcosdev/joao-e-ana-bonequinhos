@@ -40,24 +40,24 @@ O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
 
 ## O que o casal faz
 
-- 11 cenas no programa do casal e 28 na extensão, sorteadas ou escolhidas no menu
-- Na extensão, as cenas novas têm reações: um faz, o outro responde
+- 28 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
+- Nas cenas em que um faz algo, o outro reage
 - João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
-- Lembretes de beber água e de comer, também na extensão (começam desligados)
+- Lembretes de beber água e de comer, na extensão (começam desligados)
 - Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
 - Nomes em cima da cabeça, no estilo Minecraft
 - Três tamanhos, e opção de esconder
 - No Windows, somem quando há um jogo ou vídeo em tela cheia
 - No navegador, não atrapalham links, botões nem quem está digitando
 
-![Cenas novas da extensão](imagens/novas-cenas.png)
+![Algumas das cenas](imagens/novas-cenas.png)
 
 ## Como funciona
 
 | Parte | Windows (`windows/`) | Navegador (`extensao/`) |
 |---|---|---|
 | Linguagem | C#, Windows Forms, .NET Framework 4.6 | JavaScript, Manifest V3 |
-| Cenas e movimento | `Historia.cs` | `historia.js` |
+| Cenas e movimento | `Historia.cs`, `Cenas.cs` | `historia.js` |
 | Desenho | `Desenhos.cs` | `desenhos.js`, `pagina.js` |
 | Tela | `Janela.cs`: janela transparente pixel a pixel | `pagina.js`: canvas em shadow DOM |
 | Menu | `Programa.cs` | `popup.html`, `popup.js` |
