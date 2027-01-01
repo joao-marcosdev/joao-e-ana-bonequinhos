@@ -1,0 +1,24 @@
+﻿JOÃO E ANA - EXTENSÃO DE NAVEGADOR
+Funciona no Chrome, Edge, Brave e Opera, no computador.
+
+COMO INSTALAR
+1. Extraia o ZIP em uma pasta definitiva (Documentos, por exemplo).
+   Não apague nem mude a pasta de lugar depois: o navegador lê a extensão dela.
+2. Abra a página de extensões:
+   Chrome: chrome://extensions     Edge: edge://extensions
+3. Ligue o "Modo do desenvolvedor".
+4. Clique em "Carregar sem compactação" e escolha a pasta extensao-joao-e-ana
+   (a que tem o arquivo manifest.json dentro).
+5. Clique no quebra-cabeça do navegador e fixe "João e Ana".
+6. Recarregue as páginas que já estavam abertas.
+
+COMO USAR
+- Clique no ícone: cenas, tamanho, nomes e ligar ou desligar.
+- "Mostrar em (site)" esconde os bonecos só naquele site.
+- Clique neles para ganhar um beijo, ou arraste com o mouse.
+
+PRIVACIDADE
+A extensão não coleta nem envia nada. Guarda só as suas escolhas do menu.
+
+PARA REMOVER
+Na página de extensões, clique em "Remover" e apague a pasta.

@@ -1,0 +1,213 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Globalization;
+using System.IO;
+using System.Threading;
+using System.Windows.Forms;
+using Microsoft.Win32;
+
+namespace JoaoEAna
+{
+    static class Programa
+    {
+        [STAThread]
+        static void Main(string[] args)
+        {
+            bool primeiro;
+            using (new Mutex(true, "JoaoEAna-bonecos", out primeiro))      // não deixa abrir dois ao mesmo tempo
+            using (var mostrar = new EventWaitHandle(false, EventResetMode.AutoReset, "JoaoEAna-mostrar"))
+            {
+#if TESTE
+                if (Teste.Rodar(args)) return;
+#endif
+                if (!primeiro) { mostrar.Set(); return; }                // já está aberto: só pede para os bonecos aparecerem
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Desenhos.Carregar();
+                Application.Run(new Palco(mostrar));
+            }
+        }
+    }
+
+    /// <summary>As escolhas do menu, guardadas em %AppData%\JoaoEAna\config.txt.</summary>
+    class Config
+    {
+        public bool Nicks = true, NaFrente = true; public double Tamanho = 1;
+        static string Arquivo { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JoaoEAna", "config.txt"); } }
+        public static Config Ler()
+        {
+            var c = new Config();
+            try
+            {
+                foreach (var linha in File.ReadAllLines(Arquivo))
+                {
+                    var p = linha.Split('='); double t;
+                    if (p.Length != 2) continue;
+                    if (p[0] == "nicks") c.Nicks = p[1] == "1";
+                    if (p[0] == "nafrente") c.NaFrente = p[1] == "1";
+                    if (p[0] == "tamanho" && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out t) && t >= 1 && t <= 3) c.Tamanho = t;
+                }
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }     // primeira vez, ou sem permissão: usa o padrão
+            return c;
+        }
+        public void Salvar()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(Arquivo));
+                File.WriteAllLines(Arquivo, new[] { "nicks=" + (Nicks ? 1 : 0), "nafrente=" + (NaFrente ? 1 : 0), "tamanho=" + Tamanho.ToString(CultureInfo.InvariantCulture) });
+            }
+            catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Junta tudo: o relógio, as duas janelas, o mouse, o menu e o ícone perto do relógio do Windows.</summary>
+    class Palco : ApplicationContext
+    {
+        const string ChaveInicio = @"Software\Microsoft\Windows\CurrentVersion\Run", NomeInicio = "JoaoEAna", Site = "https://joao-marcosdev.github.io/presenteanonovo/";
+        const int LarguraBase = 300, AlturaBase = 270, Margem = 8;             // tamanho de cada janelinha, antes da escala
+
+        readonly Historia historia = new Historia();
+        readonly Config config = Config.Ler();
+        readonly Janela janelaA = new Janela("João"), janelaB = new Janela("Ana");      // A mostra ele ou o casal; B mostra ela
+        readonly NotifyIcon bandeja; readonly ContextMenuStrip menu;
+        readonly System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer { Interval = 31 };
+        readonly Stopwatch cronometro = Stopwatch.StartNew();
+        Rectangle area, monitor; double dpi = 1, proximaVerificacao; bool telaCheia, escondidos;
+
+        // arrastar com o mouse
+        Boneco candidato, arrastando; Point inicio, ultimo; double velX, velY, difX, difY;
+
+        readonly EventWaitHandle mostrar;
+        public Palco(EventWaitHandle pedidoDeMostrar)
+        {
+            mostrar = pedidoDeMostrar;
+            using (var g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1, Math.Round(g.DpiX / 96));
+            menu = MontarMenu();
+            using (var s = Desenhos.Recurso("icone.ico")) bandeja = new NotifyIcon { Icon = new Icon(s, SystemInformation.SmallIconSize), Text = "João e Ana", ContextMenuStrip = menu, Visible = true };
+            bandeja.DoubleClick += (o, e) => Esconder(!escondidos);
+            foreach (var j in new[] { janelaA, janelaB })
+            {
+                var janela = j;
+                j.MouseDown += (o, e) => { if (e.Button == MouseButtons.Left) Apertar(janela); };
+                j.MouseUp += (o, e) =>
+                {
+                    if (e.Button == MouseButtons.Left) SoltarMouse();
+                    if (e.Button == MouseButtons.Right) { Win.SetForegroundWindow(janela.Handle); menu.Show(Cursor.Position); }
+                };
+                j.MouseCaptureChanged += (o, e) => { if (arrastando != null && Control.MouseButtons == MouseButtons.None) SoltarMouse(); };
+                j.Show();
+            }
+            Medir(); AplicarCamada();
+            historia.MostrarNicks = config.Nicks; historia.Comecar();
+            relogio.Tick += (o, e) => Quadro(); relogio.Start();
+        }
+
+        // ---------- a cada quadro ----------
+        void Quadro()
+        {
+            double dt = cronometro.Elapsed.TotalSeconds; cronometro.Restart();
+            if ((proximaVerificacao -= dt) <= 0) { proximaVerificacao = 1; Medir(); if (mostrar.WaitOne(0)) Esconder(false); telaCheia = Win.TelaCheia(monitor); if (!menu.Visible) AplicarCamada(); }
+            if (escondidos || telaCheia) { janelaA.Sumir(); janelaB.Sumir(); return; }
+            Arrastar(dt);
+            historia.Avancar(dt);
+            Pintar(janelaA, historia.Juntos ? historia.Par : historia.Ele, true);
+            if (historia.Juntos) janelaB.Sumir(); else Pintar(janelaB, historia.Ela, false);
+        }
+        void Pintar(Janela j, Boneco b, bool particulas)
+        {
+            double e = historia.Escala;
+            var tam = new Size((int)(LarguraBase * e), (int)(AlturaBase * e));
+            int esq = area.Left + (int)Math.Round(b.X) - tam.Width / 2, topo = area.Bottom - (int)Math.Round(b.Y) + (int)(Margem * e) - tam.Height;
+            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, b, area.Left - esq, area.Bottom - topo, particulas));
+        }
+        void Medir()                                 // o chão é a borda de cima da barra de tarefas
+        {
+            var t = Screen.PrimaryScreen; monitor = t.Bounds; area = t.WorkingArea;
+            historia.Largura = area.Width;
+            double nova = dpi * config.Tamanho;
+            if (nova != historia.Escala) { Desenhos.Esquecer(); historia.Escala = nova; }
+        }
+        void AplicarCamada() { Win.Camada(janelaB.Handle, config.NaFrente); Win.Camada(janelaA.Handle, config.NaFrente); }
+
+        // ---------- mouse: clicar faz carinho, arrastar leva o boneco ----------
+        void Apertar(Janela j)
+        {
+            candidato = j == janelaB ? historia.Ela : historia.Juntos ? historia.Par : historia.Ele;
+            inicio = ultimo = Cursor.Position; velX = velY = 0; j.Capture = true;
+        }
+        void Arrastar(double dt)
+        {
+            if (candidato == null && arrastando == null) return;
+            var p = Cursor.Position;
+            if (arrastando == null)
+            {
+                if (Math.Abs(p.X - inicio.X) + Math.Abs(p.Y - inicio.Y) < 6) return;
+                arrastando = historia.Pegar(candidato); candidato = null;
+                difX = arrastando.X - (inicio.X - area.Left); difY = arrastando.Y - (area.Bottom - inicio.Y);
+            }
+            if (dt > 0) { velX = velX * .6 + (p.X - ultimo.X) / dt * .4; velY = velY * .6 + (ultimo.Y - p.Y) / dt * .4; }
+            ultimo = p;
+            arrastando.X = Math.Max(0, Math.Min(historia.Largura, p.X - area.Left + difX));
+            arrastando.Y = Math.Max(0, area.Bottom - p.Y + difY);
+        }
+        void SoltarMouse()
+        {
+            if (arrastando != null) { var b = arrastando; arrastando = null; historia.Largar(b, velX, velY); }
+            else if (candidato != null)
+            {
+                historia.Coracoes(candidato.X, 6); historia.Pedir("beijo");
+            }
+            candidato = null;
+        }
+
+        // ---------- menu ----------
+        ContextMenuStrip MontarMenu()
+        {
+            var m = new ContextMenuStrip();
+            Action<ToolStripItemCollection, string, string> cena = (onde, texto, nome) => onde.Add(texto, null, (o, e) => { Esconder(false); historia.Pedir(nome); });
+            cena(m.Items, "Beijar", "beijo"); cena(m.Items, "Abraçar", "abraco"); cena(m.Items, "Entregar a rosa", "flor"); cena(m.Items, "Girar no colo", "colo");
+            cena(m.Items, "Passear de mãos dadas", "maos"); cena(m.Items, "Sentar juntos", "sentar"); cena(m.Items, "Fazer caretas", "palhacada"); cena(m.Items, "Correr atrás dela", "corrida");
+            m.Items.Add(new ToolStripSeparator());
+            var tamanho = new ToolStripMenuItem("Tamanho");
+            foreach (var t in new Dictionary<string, double> { { "Pequeno", 1 }, { "Médio", 1.5 }, { "Grande", 2 } })
+            {
+                double valor = t.Value;
+                tamanho.DropDownItems.Add(new ToolStripMenuItem(t.Key, null, (o, e) => { config.Tamanho = valor; config.Salvar(); Medir(); }) { Tag = valor });
+            }
+            m.Items.Add(tamanho);
+            var nicks = new ToolStripMenuItem("Mostrar nomes", null, (o, e) => { config.Nicks = historia.MostrarNicks = !config.Nicks; config.Salvar(); });
+            var frente = new ToolStripMenuItem("Ficar na frente das janelas", null, (o, e) => { config.NaFrente = !config.NaFrente; config.Salvar(); AplicarCamada(); });
+            var iniciar = new ToolStripMenuItem("Abrir junto com o Windows", null, (o, e) => IniciarComWindows(!IniciaComWindows()));
+            var esconder = new ToolStripMenuItem("Esconder", null, (o, e) => Esconder(!escondidos));
+            m.Items.AddRange(new ToolStripItem[] { nicks, frente, iniciar, new ToolStripSeparator() });
+            m.Items.Add("Abrir o nosso site", null, (o, e) => { try { Process.Start(new ProcessStartInfo(Site) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } });
+            m.Items.Add(esconder);
+            m.Items.Add("Sair", null, (o, e) => ExitThread());
+            m.Opening += (o, e) =>
+            {
+                nicks.Checked = config.Nicks; frente.Checked = config.NaFrente; iniciar.Checked = IniciaComWindows(); esconder.Text = escondidos ? "Mostrar" : "Esconder";
+                foreach (ToolStripMenuItem i in tamanho.DropDownItems) i.Checked = (double)i.Tag == config.Tamanho;
+            };
+            return m;
+        }
+        void Esconder(bool sim) { escondidos = sim; }
+        static bool IniciaComWindows()
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(ChaveInicio)) return k != null && k.GetValue(NomeInicio) != null;
+        }
+        static void IniciarComWindows(bool sim)
+        {
+            using (var k = Registry.CurrentUser.CreateSubKey(ChaveInicio))
+                if (sim) k.SetValue(NomeInicio, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(NomeInicio, false);
+        }
+        protected override void ExitThreadCore()
+        {
+            relogio.Stop(); bandeja.Visible = false; bandeja.Dispose(); janelaA.Close(); janelaB.Close();
+            base.ExitThreadCore();
+        }
+    }
+}

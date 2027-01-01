@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>João e Ana</title>
+<style>
+@font-face{font-family:"Roboto Slab";font-weight:100 900;src:url(fontes/roboto-slab.woff2) format("woff2")}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{width:320px;margin:0;background:#fdf4ea;color:#28272c;font:400 15px/1.4 "Roboto Slab",Georgia,serif;color-scheme:light}
+header{height:118px;background:#cdeef7;display:flex;align-items:flex-end;justify-content:center;border-bottom:4px solid #10245e}
+header img{display:block;height:110px;image-rendering:pixelated}
+main{padding:14px 16px 16px}
+h1{margin:0 0 10px;font-size:22px;line-height:1.1;color:#10245e;text-align:center}
+.cenas{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+button{font:inherit;font-weight:700;min-height:42px;border:0;border-radius:12px;background:#10245e;color:#fff;cursor:pointer;padding:6px 8px}
+button:hover{background:#1d3a86}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #317cae;outline-offset:2px}
+label.linha,.linha{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:42px;border-top:1px solid #eadccf}
+label.linha{cursor:pointer}
+label span{min-width:0;overflow-wrap:anywhere}
+input[type=checkbox]{appearance:none;flex:none;width:44px;height:24px;margin:0;border-radius:99px;background:#b8a695;position:relative;cursor:pointer;transition:background .2s}
+input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s}
+input[type=checkbox]:checked{background:#2b71a0}
+input[type=checkbox]:checked::before{transform:translateX(20px)}
+.tam{display:flex;gap:4px}
+.tam button{min-height:34px;padding:4px 10px;background:#eadccf;color:#28272c;font-size:13px}
+.tam button[aria-pressed=true]{background:#71412b;color:#fff}
+#aviso{margin:0 0 12px;padding:10px 12px;border-radius:12px;background:#cdeef7;font-size:14px}
+#aviso button{width:100%;margin-top:8px}
+a{display:block;margin-top:12px;text-align:center;color:#71412b;font-weight:700}
+</style>
+</head>
+<body>
+<header><img src="icones/casal.png" alt="João e Ana em pixel art"></header>
+<main>
+  <h1>João e Ana</h1>
+  <div id="aviso" role="status" hidden><span></span><button id="recarregar">Recarregar a página</button></div>
+  <div class="cenas" id="cenas">
+    <button data-cena="beijo">Beijar</button><button data-cena="abraco">Abraçar</button>
+    <button data-cena="flor">Entregar a rosa</button><button data-cena="colo">Girar no colo</button>
+    <button data-cena="maos">Mãos dadas</button><button data-cena="sentar">Sentar juntos</button>
+    <button data-cena="palhacada">Fazer caretas</button><button data-cena="corrida">Correr</button>
+  </div>
+  <label class="linha"><span>Mostrar os bonecos</span><input type="checkbox" id="ligado"></label>
+  <label class="linha" id="linha-site"><span>Mostrar em <b id="site"></b></span><input type="checkbox" id="neste"></label>
+  <label class="linha"><span>Mostrar os nomes</span><input type="checkbox" id="nicks"></label>
+  <div class="linha"><span>Tamanho</span><div class="tam" id="tam"><button data-t="1">Pequeno</button><button data-t="1.5">Médio</button><button data-t="2">Grande</button></div></div>
+  <a href="https://joao-marcosdev.github.io/presenteanonovo/" target="_blank" rel="noopener">Abrir o nosso site</a>
+</main>
+<script src="popup.js"></script>
+</body>
+</html>
