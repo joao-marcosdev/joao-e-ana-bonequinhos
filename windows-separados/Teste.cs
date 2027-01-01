@@ -26,9 +26,9 @@ namespace JoaoEAna
             };
         }
         /// <summary>Os dois juntos, com a informação chegando atrasada como acontece entre dois programas de verdade.</summary>
-        static void Juntos(string nome, Mundo mundo, List<string> saida, Action<bool, string> confere)
+        static void Juntos(string nome, Mundo mundo, double comeco, List<string> saida, Action<bool, string> confere)
         {
-            double fim = mundo.Telas.Last().Fim, agora = 0; var jo = new Joao(3); var an = new Ana(4); var r = new Random(9);
+            double fim = mundo.Telas.Last().Fim, agora = comeco; var jo = new Joao(3); var an = new Ana(4); var r = new Random(9);
             foreach (Vida v in new Vida[] { jo, an }) { v.Relogio = () => agora; v.Medir(mundo, 0, fim); v.Comecar(); v.Eu.Vivo = true; }
             var fez = new Dictionary<string, int>(); var telas = new HashSet<Tela>(); string antes = ""; int trocas = 0, sozinho = 0; Tela telaJ = null;
             Action<Estado, Estado> copia = (de, para) => { para.Vivo = de.Vivo; para.X = de.X; para.Escala = de.Escala; para.Cena = de.Cena; para.Passo = de.Passo; para.Meio = de.Meio; para.Urgente = de.Urgente; para.PedidoCena = de.PedidoCena; para.Pedido = de.Pedido; para.Vez = de.Vez; };
@@ -44,6 +44,7 @@ namespace JoaoEAna
                     if (jo.Anim == "roda" && an.Anim == "roda") { confere(Math.Abs(jo.X + an.X - 2 * jo.Eu.Meio) < 14 && Math.Abs(d) < 62, nome + ": roda torta " + d); if (jo.Quadro >= 2 && an.Quadro >= 2 && Math.Abs(d) < 20) confere(jo.Plano == -an.Plano, "os dois na frente"); }
                     else if (!jo.CenaAtual.EndsWith("roda")) confere(d > 60 && d < 130, nome + ": distância " + d + " em " + jo.CenaAtual);
                 }
+                foreach (var v in new Vida[] { jo, an }) confere(v.Quadro >= 0, nome + ": quadro " + v.Quadro + " em " + v.CenaAtual);
                 if (jo.CenaAtual != antes) { antes = jo.CenaAtual; if (antes.StartsWith("juntos")) { int n; fez.TryGetValue(antes, out n); fez[antes] = n + 1; } }
                 sozinho = jo.ComOOutro != an.ComOOutro ? sozinho + 1 : 0; confere(sozinho < 6, nome + ": um ficou preso sozinho em " + jo.CenaAtual + " / " + an.CenaAtual);
                 if (i > 50000)                                                     // bagunça: cliques, puxões, pedidos, lembretes, um fechando e abrindo
@@ -106,7 +107,8 @@ namespace JoaoEAna
                     saida.Add(string.Format("escala {0} largura {1}: {2} cenas; lembretes {3} (sim {4}, depois {5}); {6} falas", esc, larg, vistas.Count, pedidos, sim, nao, falas.Count));
                     if (j != null) { confere(sim > 0 && nao > 0, "lembretes sem resposta"); confere(falas.Any(f => f.StartsWith("eu te amo ")), "não se declarou"); confere(declarou.Count >= 2, "se declarou pouco: " + declarou.Count); for (int k = 1; k < declarou.Count; k++) confere(declarou[k] - declarou[k - 1] >= 299, "se declarou cedo demais: " + (declarou[k] - declarou[k - 1])); }
                 }
-                foreach (var m in Monitores()) Juntos(m.Key, m.Value, saida, confere);
+                foreach (var m in Monitores()) Juntos(m.Key, m.Value, 0, saida, confere);
+                confere(Programa.Criar().Relogio() >= 0, "relógio negativo"); Juntos("computador reiniciando a contagem", new Mundo(new[] { T(0, 0, 1920, 1080) }), 4294967.296 - 1800, saida, confere);
                 // horários
                 var h = new DateTime(2027, 1, 4, 7, 0, 0); var l = new Lembretes(h); l.Ajustar(60, Lembretes.NasRefeicoes, h); var quando = new List<string>();
                 for (int s = 0; s < 24 * 3600; s++) foreach (var q in l.Verificar(h.AddSeconds(s))) quando.Add(q + " " + h.AddSeconds(s).ToString("HH:mm"));

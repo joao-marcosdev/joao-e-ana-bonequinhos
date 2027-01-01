@@ -58,7 +58,7 @@ namespace JoaoEAna
         /// <summary>Quando os dois se cruzam rodando: -1 = este está atrás do outro.</summary>
         public int Plano;
         /// <summary>Relógio comum aos dois programas, em segundos.</summary>
-        public Func<double> Relogio = () => Environment.TickCount / 1000.0;
+        public Func<double> Relogio = () => unchecked((uint)Environment.TickCount) / 1000.0;      // sem o uint, fica negativo depois de 24 dias ligado
         protected abstract int Lado { get; }                       // ele fica à esquerda (-1), ela à direita (1)
         protected abstract IEnumerator Parte(string cena);
         protected virtual IEnumerator EntreCenas() { return Pausa(0); }
@@ -96,7 +96,7 @@ namespace JoaoEAna
             for (int feitas = -1; ;)
             {
                 double r = Relogio() / volta, a = (r - Math.Floor(r)) * 2 * Math.PI, c = Lado * Math.Cos(a), s = Lado * Math.Sin(a);
-                if ((int)(Math.Floor(r) - ja) != feitas) { feitas = (int)(Math.Floor(r) - ja); if (feitas >= voltas) break; Coracoes(1); }
+                if ((int)(Math.Floor(r) - ja) != feitas) { feitas = (int)(Math.Floor(r) - ja); if (feitas < 0 || feitas >= voltas) break; Coracoes(1); }
                 X = encontro + c * Raio * k;
                 if (Math.Abs(c) > .6) { Quadro = (int)(r * 8) % 2; Dir = c < 0 ? 1 : -1; Plano = 0; }
                 else { Quadro = s < 0 ? 2 : 3; Dir = 1; Plano = s < 0 ? -1 : 1; }           // de frente lá atrás, de costas aqui na frente

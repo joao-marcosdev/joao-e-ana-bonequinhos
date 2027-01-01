@@ -90,7 +90,7 @@ namespace JoaoEAna
         readonly Ligacao ligacao = new Ligacao(Programa.Id == "Joao"); readonly Dictionary<Rectangle, IntPtr> cheias = new Dictionary<Rectangle, IntPtr>();
 
         // arrastar com o mouse
-        bool apertado, arrastando; Point inicio, ultimo; double velX, velY, difX, difY;
+        bool apertado, arrastando, viApertado, saindo; Point inicio, ultimo; double velX, velY, difX, difY;
 
         readonly EventWaitHandle mostrar;
         public Palco(EventWaitHandle pedidoDeMostrar)
@@ -107,6 +107,7 @@ namespace JoaoEAna
                 if (e.Button == MouseButtons.Right) { Win.SetForegroundWindow(janela.Handle); menu.Show(Cursor.Position); }
             };
             janela.MouseCaptureChanged += (o, e) => { if (arrastando && Control.MouseButtons == MouseButtons.None) SoltarMouse(); };
+            janela.FormClosed += (o, e) => ExitThread();                 // Alt+F4 ou Gerenciador de Tarefas: encerra de verdade
             janela.Show();
             Medir(); AplicarCamada();
             var joao = vida as Joao;
@@ -159,7 +160,7 @@ namespace JoaoEAna
 #if TESTE
             telas = Teste.Telas(telas);
 #endif
-            var novo = new Mundo(telas);
+            var novo = new Mundo(telas); if (novo.Telas.Count == 0) { semLugar = true; return; }      // trocando de monitor: o Windows passa um instante sem nenhum
             if (!novo.Igual(mundo)) mundo = novo;
             var ativa = Win.JanelaAtiva();
             foreach (var t in mundo.Telas)           // lembra do jogo em tela cheia mesmo se ela clicar no outro monitor
@@ -176,10 +177,11 @@ namespace JoaoEAna
         void AplicarCamada() { Win.Camada(janela.Handle, config.NaFrente); }
 
         // ---------- mouse: clicar faz carinho, arrastar leva o boneco ----------
-        void Apertar() { apertado = true; inicio = ultimo = Cursor.Position; velX = velY = 0; janela.Capture = true; }
+        void Apertar() { apertado = true; viApertado = false; inicio = ultimo = Cursor.Position; velX = velY = 0; janela.Capture = true; }
         void Arrastar(double dt)
         {
             if (!apertado && !arrastando) return;
+            if (Win.MouseApertado()) viApertado = true; else if (viApertado) { SoltarMouse(); return; }      // soltou com a tela bloqueada, por exemplo: o aviso não chega
             var p = Cursor.Position;
             if (!arrastando)
             {
@@ -248,16 +250,20 @@ namespace JoaoEAna
         void Esconder(bool sim) { escondido = sim; Ritmo(31); }
         static bool IniciaComWindows()
         {
-            using (var k = Registry.CurrentUser.OpenSubKey(ChaveInicio)) return k != null && k.GetValue(NomeInicio) != null;
+            try { using (var k = Registry.CurrentUser.OpenSubKey(ChaveInicio)) return k != null && string.Equals(k.GetValue(NomeInicio) as string, Caminho, StringComparison.OrdinalIgnoreCase); }      // se a pasta mudou de lugar, não conta
+            catch (UnauthorizedAccessException) { } catch (System.Security.SecurityException) { } catch (IOException) { }
+            return false;
         }
+        static string Caminho { get { return "\"" + Application.ExecutablePath + "\""; } }
         static void IniciarComWindows(bool sim)
         {
-            using (var k = Registry.CurrentUser.CreateSubKey(ChaveInicio))
-                if (sim) k.SetValue(NomeInicio, "\"" + Application.ExecutablePath + "\""); else k.DeleteValue(NomeInicio, false);
+            try { using (var k = Registry.CurrentUser.CreateSubKey(ChaveInicio)) if (sim) k.SetValue(NomeInicio, Caminho); else k.DeleteValue(NomeInicio, false); }
+            catch (UnauthorizedAccessException) { } catch (System.Security.SecurityException) { } catch (IOException) { }      // computador com regras da empresa: fica desmarcado
         }
         protected override void ExitThreadCore()
         {
-            relogio.Stop(); bandeja.Visible = false; bandeja.Dispose(); janela.Close(); ligacao.Dispose();
+            if (saindo) return; saindo = true;
+            relogio.Stop(); janela.Sumir(); bandeja.Visible = false; bandeja.Dispose(); janela.Close(); ligacao.Dispose();
             base.ExitThreadCore();
         }
     }

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "João e Ana",
   "short_name": "João e Ana",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Dois bonequinhos de pixel art que vivem no rodapé das páginas: namoram, comem, dançam, tiram selfies e brigam de mentirinha.",
   "minimum_chrome_version": "102",
   "icons": { "16": "icones/16.png", "32": "icones/32.png", "48": "icones/48.png", "128": "icones/128.png" },

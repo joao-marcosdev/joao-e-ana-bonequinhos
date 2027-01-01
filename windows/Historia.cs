@@ -25,7 +25,18 @@ namespace JoaoEAna
         public readonly Boneco Ele = new Boneco { Nome = "ele" }, Ela = new Boneco { Nome = "ela", T = 1.7 }, Par = new Boneco { Nome = "par" };
         public readonly List<Particula> Particulas = new List<Particula>();
         public bool Juntos { get; private set; }    // true = os dois são desenhados como um desenho só
-        public double Largura = 1920, Escala = 1;
+        public double Escala = 1; double largura = 1920;
+        /// <summary>Largura da tela. Se ela diminui, quem ficaria do lado de fora vem junto.</summary>
+        public double Largura
+        {
+            get { return largura; }
+            set
+            {
+                bool menor = value < largura; largura = value; if (!menor || CenaAtual == "chegando") return;
+                double fim = value - 60 * Escala, sobra = Math.Max(0, Math.Max(Ele.X, Ela.X) - fim);
+                Ele.X = Math.Max(30 * Escala, Ele.X - sobra); Ela.X = Math.Max(30 * Escala, Ela.X - sobra); Par.X = Math.Min(Par.X, fim);
+            }
+        }
         public bool MostrarNicks = true;
         public string CenaAtual = "chegando";
 

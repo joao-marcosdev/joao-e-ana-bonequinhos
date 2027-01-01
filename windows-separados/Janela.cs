@@ -99,6 +99,9 @@ namespace JoaoEAna
         public static extern bool UpdateLayeredWindow(IntPtr h, IntPtr dcTela, ref Point onde, ref Size tam, IntPtr dc, ref Point origem, int cor, ref BLENDFUNCTION mistura, int modo);
         [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr depoisDe, int x, int y, int l, int a, uint modo);
         [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int tecla);
+        /// <summary>O botão principal do mouse está apertado agora, seja qual for a janela que recebeu o clique?</summary>
+        public static bool MouseApertado() { return GetAsyncKeyState(SystemInformation.MouseButtonsSwapped ? 2 : 1) < 0; }
         [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);

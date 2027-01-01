@@ -205,7 +205,12 @@
   addEventListener('scroll', () => { const t = performance.now(); if (t - t0 > 30) { h.rolagem = Math.max(h.rolagem, Math.abs(scrollY - y0) / (t - t0) * 1000); y0 = scrollY; t0 = t; } }, { passive: true });
 
   /* ---------- conversa com o menu da extensão ---------- */
-  chrome.storage.onChanged.addListener(mudou => {
+  chrome.storage.onChanged.addListener((mudou, onde) => {
+    if (onde === 'local') {                    // outra aba fez uma cena ou se declarou: vale para esta também
+      if (mudou.vistas?.newValue) h.vistas = mudou.vistas.newValue.filter(n => Historia.CENAS.includes(n));
+      if (mudou.carinho?.newValue) h.carinho = mudou.carinho.newValue;
+      return;
+    }
     for (const k in mudou) if (k in PADRAO) config[k] = mudou[k].newValue ?? PADRAO[k];
     atualizar(); if (animacao) { medir(); if (mudou.agua || mudou.comer) conferirLembretes(); }
   });

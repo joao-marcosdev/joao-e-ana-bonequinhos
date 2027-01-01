@@ -37,6 +37,13 @@ namespace JoaoEAna
                 }
                 saida.WriteLine("escala " + escala + " largura " + largura + ": " + vistas.Count + " cenas em " + (int)t + " s; partículas " + h.Particulas.Count);
             }
+            for (int sem = 1; sem <= 6; sem++)          // desligou o monitor grande: a tela ficou menor
+            {
+                var m = new Historia(sem) { Largura = 2560 }; m.Comecar(); for (int i = 0; i < 400 + sem * 300; i++) m.Avancar(.031);
+                var q0 = m.Juntos ? m.Par : m.Ele; double onde = q0.X; m.Largura = 1100; double fora = 0;
+                for (int i = 0; i < 9000; i++) { m.Avancar(.031); foreach (var q in m.Juntos ? new[] { m.Par } : new[] { m.Ele, m.Ela }) if (q.X > 1100) { fora += .031; break; } }
+                saida.WriteLine("tela 2560 -> 1100 com eles em " + (int)onde + ": " + fora.ToString("0.0") + " s fora da tela"); if (fora > .1) erros++;
+            }
             // uma imagem de cada cena
             var h2 = new Historia(5) { Largura = 900, Escala = 1 }; h2.Comecar();
             using (var folha = new Bitmap(900 * 2, 250 * 6)) using (var g = Graphics.FromImage(folha))

@@ -96,6 +96,7 @@ class Historia {
     if (!this.juntos) return;
     const { ele, ela, par } = this, lado = this.lado, d = 25 * this.esc;
     Object.assign(ele, { x: par.x - lado * d, y: par.y, vx: 0, vy: 0, anim: 'parado' }); Object.assign(ela, { x: par.x + lado * d, y: par.y, vx: 0, vy: 0, anim: 'parado' });
+    Object.assign(par, { y: 0, vx: 0, vy: 0 });              // quem cai agora são os dois, não mais o casal
     this.juntos = false; this.olhar();
   }
   *quadros(freq, ...pares) { for (const [q, s] of pares) { this.par.quadro = q; this.ritmo = freq; yield* this.pausa(s); } }
