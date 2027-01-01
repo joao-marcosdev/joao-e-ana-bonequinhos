@@ -1,0 +1,11 @@
+# Mantém os finais de linha certos em qualquer sistema e não trata imagens e ZIPs como texto
+* text=auto
+LEIA-ME.txt text eol=crlf
+*.png binary
+*.gif binary
+*.ico binary
+*.woff2 binary
+*.zip binary
+
+# A folha de desenhos é gerada: não conta como código nas estatísticas do GitHub
+extensao/desenhos.js linguist-generated

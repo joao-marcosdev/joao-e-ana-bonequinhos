@@ -3,7 +3,12 @@
 Um casal em pixel art que passeia pela tela: se abraça, se beija, troca uma rosa, faz caretas, anda de mãos dadas e muito mais.
 Há três versões: um programa para Windows com o casal, uma extensão de navegador com as mesmas animações e dois programas separados, um para cada personagem, que interagem quando estão abertos ao mesmo tempo.
 
-![Os dois se abraçando, trocando uma rosa, se beijando, fazendo caretas e girando](imagens/demonstracao.gif)
+<p align="center">
+  <img src="imagens/demonstracao.gif" alt="Os dois se abraçando, trocando uma rosa, se beijando, fazendo caretas e girando"><br>
+  <sub><b>Demonstração.</b> Abraço, rosa, beijo, caretas e o giro no colo.</sub>
+</p>
+
+**Neste README:** [Baixar](#baixar) · [O que o casal faz](#o-que-o-casal-faz) · [Versão separada](#versão-com-os-dois-separados) · [Como funciona](#como-funciona) · [Compilar](#compilar-o-programa) · [Privacidade](#privacidade)
 
 ## Baixar
 
@@ -17,9 +22,29 @@ Cada ZIP tem um `LEIA-ME.txt` com o passo a passo.
 
 O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinatura digital. O código-fonte está todo neste repositório.
 
+## O que o casal faz
+
+- 28 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
+- Nas cenas em que um faz algo, o outro reage
+- João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
+- Lembretes de beber água e de comer, na extensão (começam desligados)
+- Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
+- Nomes em cima da cabeça, no estilo Minecraft
+- Três tamanhos, e opção de esconder
+- No Windows, somem quando há um jogo ou vídeo em tela cheia
+- No navegador, não atrapalham links, botões nem quem está digitando
+
+<p align="center">
+  <img src="imagens/novas-cenas.png" alt="Doze cenas do casal: declaração, nerd, Game Boy, soneca, maquiagem, selfie, perdão, ciúme, Monster, música e pizza"><br>
+  <sub><b>Algumas das 28 cenas.</b> 1ª linha: declaração, João nerd, torcida no Game Boy e foto do João dormindo. 2ª: maquiagem pronta, selfie, pedido de perdão e ciúme do beijo na tela. 3ª: Ana oferece um Monster, João bebe, os dois dançam e comem pizza.</sub>
+</p>
+
 ## Versão com os dois separados
 
-![Ouvindo música, coca, pizza, hambúrguer, rodando de mãos dadas, dormindo e pedindo perdão](imagens/separados.png)
+<p align="center">
+  <img src="imagens/separados.png" alt="Oito cenas dos programas separados: música, coca, pizza, hambúrguer, roda, sono, perdão e declaração"><br>
+  <sub><b>Joao.exe e Ana.exe abertos juntos.</b> Em cima: dançando, a coca, a pizza e o hambúrguer. Embaixo: rodando de mãos dadas, dormindo encostados, o pedido de perdão e o "eu te amo".</sub>
+</p>
 
 - **João:** música, beijo para a tela, Game Boy, dormir, Monster em 15 sabores, imitação do emoji nerd e lembretes de beber água e de comer
 - **Ana:** maquiagem, música, coca, chocolate e selfies
@@ -37,20 +62,6 @@ O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
 | `Mundo.cs` | Os monitores, tratados como um corredor só |
 | `Lembretes.cs` | Os horários de água e comida |
 | `Teste.cs` | Simulação de horas de uso, sem abrir janela |
-
-## O que o casal faz
-
-- 28 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
-- Nas cenas em que um faz algo, o outro reage
-- João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
-- Lembretes de beber água e de comer, na extensão (começam desligados)
-- Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
-- Nomes em cima da cabeça, no estilo Minecraft
-- Três tamanhos, e opção de esconder
-- No Windows, somem quando há um jogo ou vídeo em tela cheia
-- No navegador, não atrapalham links, botões nem quem está digitando
-
-![Algumas das cenas](imagens/novas-cenas.png)
 
 ## Como funciona
 
