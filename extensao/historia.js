@@ -38,17 +38,22 @@ class Historia {
     const { ele, ela, par } = this, k = larg / this.larg, z = esc / this.esc, perto = Math.abs(ele.x - ela.x) < 150 * this.esc, m = (ele.x + ela.x) / 2;
     this.larg = larg; this.esc = esc;
     const centro = this.dentro(m * k, 30 + Math.abs(ele.x - ela.x) * z / 2 / esc);         // crescer perto da borda não joga ninguém para fora
-    for (const b of [ele, ela]) b.x = perto ? centro + (b.x - m) * z : b.x * k;
+    for (const b of [ele, ela]) b.x = perto ? centro + (b.x - m) * z : b.x >= 0 && b.x * k <= larg ? this.dentro(b.x * k, 30) : b.x * k;      // quem ainda está chegando continua lá fora
     for (const c of this.coracoes) c.x *= k;
-    par.x *= k; this.meio = perto ? centro : this.meio * k;
+    par.x = this.dentro(par.x * k, 60); this.meio = perto ? centro : this.meio * k;
   }
   *depoisDeCair(quem) {
-    let queda = quem.y; while (quem.vy) { queda = Math.max(queda, quem.y); yield; }
+    let queda = quem.y; while (this.noAr) { queda = Math.max(queda, quem.y); yield; }
     if (quem === this.par) { this.chuva(this.par.x, 6); yield* this.pausa(.5); this.soltar(); }
     else {
       const o = quem === this.ele ? this.ela : this.ele; quem.anim = 'parado'; o.dir = o.x < quem.x ? 1 : -1; yield* this.pausa(.6);
       if (queda > 90 * this.esc) {             // caiu de longe: o outro vai correndo ver se está tudo bem
-        this.cena = 'queda'; quem.anim = 'frente'; yield* this.ir(o, quem.x + (o.x < quem.x ? -1 : 1) * 84 * this.esc, true); this.deFrente();
+        this.cena = 'queda'; quem.anim = 'frente'; 
+        for (let i = 0; i < 4 && Math.abs(Math.abs(o.x - quem.x) - 84 * this.esc) > 6 * this.esc; i++) {      // repete se a janela ou o tamanho mudar no caminho
+          const passo = (o.x < quem.x ? -84 : 84) * this.esc, alvo = quem.x + passo;
+          yield* this.ir(o, this.dentro(alvo, 30) === alvo ? alvo : quem.x - passo, true);                    // sem espaço na borda: para do outro lado
+        }
+        this.deFrente();
         this.dizer(o, 'você tá bem?', 1.8); yield* this.pausa(1.8); this.dizer(quem, 'estou sim!', 1.6); yield* quem === this.ele ? this.falando(2) : this.pulinhos(4); this.calar(); yield* this.pertinho(); yield* this.abraco();
       }
     }
@@ -65,7 +70,7 @@ class Historia {
   }
   cair(b) {
     if (!b.vy && b.y <= 0) { b.y = 0; b.vx = 0; return; }
-    b.vy -= 1500 * this.esc * this.dt; b.y += b.vy * this.dt; b.x = this.dentro(b.x + b.vx * this.dt, 30);
+    b.vy -= 1500 * this.esc * this.dt; b.y += b.vy * this.dt; b.x = this.dentro(b.x + b.vx * this.dt, b === this.par ? 60 : 30);      // o casal ocupa mais espaço na borda
     if (b.y <= 0) b.y = b.vx = b.vy = 0;
   }
   dentro(x, margem) { const m = margem * this.esc; return Math.max(m, Math.min(Math.max(m, this.larg - m), x)); }
@@ -94,7 +99,7 @@ class Historia {
   juntar(anim, dir = this.lado) { Object.assign(this.par, { x: (this.ele.x + this.ela.x) / 2, y: 0, vx: 0, vy: 0, dir, anim, quadro: 0 }); this.juntos = true; }
   soltar() {
     if (!this.juntos) return;
-    const { ele, ela, par } = this, lado = this.lado, d = 25 * this.esc;
+    const { ele, ela, par } = this, lado = this.lado, d = 25 * this.esc; par.x = this.dentro(par.x, 60);
     Object.assign(ele, { x: par.x - lado * d, y: par.y, vx: 0, vy: 0, anim: 'parado' }); Object.assign(ela, { x: par.x + lado * d, y: par.y, vx: 0, vy: 0, anim: 'parado' });
     Object.assign(par, { y: 0, vx: 0, vy: 0 });              // quem cai agora são os dois, não mais o casal
     this.juntos = false; this.olhar();
@@ -172,10 +177,14 @@ class Historia {
   dizer(b, texto, s) { this.calar(); b.fala = texto; b.falaT = s; }
   calar() { this.ele.fala = this.ela.fala = null; }
   deFrente() { for (const b of [this.ele, this.ela]) { b.anim = 'frente'; b.dir = 1; } }
-  *pertinho() { if (Math.abs(Math.abs(this.ele.x - this.ela.x) - 50 * this.esc) > 4 * this.esc) yield* this.encontrar(false, true); }
+  *pertinho() { for (let i = 0; i < 4 && Math.abs(Math.abs(this.ele.x - this.ela.x) - 50 * this.esc) > 4 * this.esc; i++) yield* this.encontrar(false, true); }
   *posicionar(dist, correndo) {                // ele à esquerda, ela à direita, de frente para quem está vendo
-    const { ele, ela, esc } = this, m = this.dentro((ele.x + ela.x) / 2, dist / 2 + 65), vai = (b, x) => this.ir(b, x, correndo || Math.abs(x - b.x) > 150 * esc);
-    yield* this.aoMesmoTempo(vai(ele, m - dist / 2 * esc), vai(ela, m + dist / 2 * esc)); this.deFrente();
+    const { ele, ela } = this;
+    for (let i = 0; i < 4 && (!i || Math.abs(ela.x - ele.x - dist * this.esc) > 4 * this.esc); i++) {          // repete se a janela ou o tamanho mudar no caminho
+      const esc = this.esc, m = this.dentro((ele.x + ela.x) / 2, dist / 2 + 65), vai = (b, x) => this.ir(b, x, correndo || Math.abs(x - b.x) > 150 * esc);
+      yield* this.aoMesmoTempo(vai(ele, m - dist / 2 * esc), vai(ela, m + dist / 2 * esc));
+    }
+    this.deFrente();
   }
   *anima(b, anim, ...pares) {                  // número do quadro, segundos, número do quadro, segundos...
     b.anim = anim; if (!Historia.DE_LADO.has(anim)) b.dir = 1;
@@ -329,7 +338,7 @@ class Historia {
     const tipo = this.lembrando; this.lembrando = null; this.limpar(); this.aoResponder(tipo, true); this.roteiro = this.obrigado();
   }
   *obrigado() {
-    this.cena = 'obrigado'; this.deFrente(); this.dizer(this.ele, 'boa!', 3); this.festa(this.ele, 5); this.festa(this.ela, 4); yield* this.cada(this.falando(4), this.pulinhos(8)); this.limpar(); yield* this.historia(null, false);
+    this.cena = 'obrigado'; yield* this.posicionar(96, true); this.dizer(this.ele, 'boa!', 3); this.festa(this.ele, 5); this.festa(this.ela, 4); yield* this.cada(this.falando(4), this.pulinhos(8)); this.limpar(); yield* this.historia(null, false);
   }
 
   /* ---------- corações, notas e outras coisinhas que sobem ---------- */
