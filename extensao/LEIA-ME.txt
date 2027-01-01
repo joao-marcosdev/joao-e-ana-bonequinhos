@@ -13,12 +13,21 @@ COMO INSTALAR
 6. Recarregue as páginas que já estavam abertas.
 
 COMO USAR
-- Clique no ícone: cenas, tamanho, nomes e ligar ou desligar.
+- Clique no ícone: 25 cenas em três abas (Amor, Brincar, Comer e dormir).
+- "Lembretes e ajustes": lembrete de água e de comer (começam desligados),
+  tamanho e nomes. No lembrete, clique neles para confirmar; sem clique,
+  ele lembra de novo em 10 minutos.
+- Sozinho, o João se declara uma vez a cada 5 minutos, trocando o apelido.
 - "Mostrar em (site)" esconde os bonecos só naquele site.
 - Clique neles para ganhar um beijo, ou arraste com o mouse.
 
+ATUALIZAR UMA VERSÃO ANTIGA
+Troque os arquivos da pasta pelos novos, clique na seta de recarregar do cartão
+"João e Ana" na página de extensões e recarregue as páginas abertas.
+
 PRIVACIDADE
-A extensão não coleta nem envia nada. Guarda só as suas escolhas do menu.
+A extensão não coleta nem envia nada. Guarda, no navegador, as escolhas do menu,
+as últimas cenas e os horários dos lembretes.
 
 PARA REMOVER
 Na página de extensões, clique em "Remover" e apague a pasta.

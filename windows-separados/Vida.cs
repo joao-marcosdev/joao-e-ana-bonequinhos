@@ -16,7 +16,8 @@ namespace JoaoEAna
     abstract partial class Vida
     {
         // posição e desenho. Y = altura acima do chão
-        public double X, Y, Vx, Vy; public int Dir = 1, Quadro; public string Anim = "parado"; public bool NaMao;
+        public double X, Y, Vx, Vy; public int Dir = 1, Quadro, Sabor; public string Anim = "parado"; public bool NaMao;
+        public const int Sabores = 15;
         public double Escala = 1; public bool MostrarNome = true;
         public abstract string Nome { get; }
         /// <summary>As cenas que aparecem no menu, na ordem: texto do menu e nome da cena.</summary>
@@ -132,7 +133,7 @@ namespace JoaoEAna
             while (true)
                 foreach (var nome in cenas.Keys.OrderBy(c => sorte.Next()).ToList())
                 {
-                    if (nome == anterior) continue;
+                    if (nome == anterior || nome == "fala") continue;       // a declaração tem hora certa, não entra no sorteio
                     anterior = nome;
                     if (nome != "passeio" && sorte.Next(2) == 0) { CenaAtual = "passeio"; yield return Passeio(); }
                     CenaAtual = nome; yield return cenas[nome](); Anim = "frente"; Dir = 1;
@@ -157,7 +158,7 @@ namespace JoaoEAna
         {
             if (Particulas.Count > 0) return null;
             string anim; int q; Pose(out anim, out q); var tela = Mundo.Em(X);
-            return anim + q + "|" + Dir + "|" + ComNome + "|" + Balao + (Balao == null ? "" : "|" + (int)Math.Min(meia, X - tela.Ini) + "|" + (int)Math.Min(meia, tela.Fim - X));
+            return anim + q + "|" + Sabor + "|" + Dir + "|" + ComNome + "|" + Balao + (Balao == null ? "" : "|" + (int)Math.Min(meia, X - tela.Ini) + "|" + (int)Math.Min(meia, tela.Fim - X));
         }
         /// <summary>Desenha tudo. x = centro do boneco e y = os pés, dentro da janelinha.</summary>
         public void Desenhar(Graphics g, double x, double y)
@@ -165,6 +166,7 @@ namespace JoaoEAna
             string anim; int q; Pose(out anim, out q);
             double alto = y - Desenhos.Altura(anim) * Escala;
             Desenhos.Desenhar(g, anim, q, x, y, Dir, Escala);
+            if (Desenhos.Existe(anim + "-sabor")) Desenhos.Desenhar(g, anim + "-sabor", q * Sabores + Sabor, x, y, Dir, Escala);      // a lata de Monster do sabor sorteado
             if (ComNome) Desenhos.Nick(g, Nome, x, alto - 2 * Escala, Escala);
             foreach (var p in Particulas)
             {

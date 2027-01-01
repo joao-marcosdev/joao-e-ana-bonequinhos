@@ -21,9 +21,10 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 
 ![Ouvindo música, coca, pizza, hambúrguer, rodando de mãos dadas, dormindo e pedindo perdão](imagens/separados.png)
 
-- **João:** música, beijo para a tela, Game Boy, dormir, imitação do emoji nerd e lembretes de beber água e de comer
+- **João:** música, beijo para a tela, Game Boy, dormir, Monster em 15 sabores, imitação do emoji nerd e lembretes de beber água e de comer
 - **Ana:** maquiagem, música, coca, chocolate e selfies
 - **Os dois juntos:** música, entrega de chocolate e de coca, rodar de mãos dadas, dormir sentados, pizza, hambúrguer, e briga com pedido de perdão
+- **Reações:** rir do nerd, ciúme do beijo na tela, torcer no Game Boy, fotografar o João dormindo, elogiar a maquiagem, selfies e a Ana oferecendo um Monster
 - Andam por todos os monitores e evitam o que tiver jogo ou vídeo em tela cheia
 
 O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
@@ -39,12 +40,17 @@ O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
 
 ## O que o casal faz
 
-- 11 cenas, sorteadas ou escolhidas no menu
+- 11 cenas no programa do casal e 28 na extensão, sorteadas ou escolhidas no menu
+- Na extensão, as cenas novas têm reações: um faz, o outro responde
+- João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
+- Lembretes de beber água e de comer, também na extensão (começam desligados)
 - Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
 - Nomes em cima da cabeça, no estilo Minecraft
 - Três tamanhos, e opção de esconder
 - No Windows, somem quando há um jogo ou vídeo em tela cheia
 - No navegador, não atrapalham links, botões nem quem está digitando
+
+![Cenas novas da extensão](imagens/novas-cenas.png)
 
 ## Como funciona
 
@@ -90,4 +96,4 @@ O primeiro comando de compilação gera o `Joao.exe` e o segundo, o `Ana.exe`, e
 
 ## Privacidade
 
-Nenhuma das versões coleta ou envia dados. Elas guardam só as escolhas do menu, no próprio computador ou na conta do navegador.
+Nenhuma das versões coleta ou envia dados. Elas guardam só as escolhas do menu, no próprio computador ou na conta do navegador, e a extensão guarda também, no navegador, as últimas cenas e os horários dos lembretes.

@@ -46,9 +46,11 @@ namespace JoaoEAna
     /// </summary>
     abstract partial class Vida
     {
-        public static readonly string[,] CenasJuntos = { { "Ouvir música", "musica" }, { "João entregar chocolate", "chocolate" }, { "João entregar coca", "coca" }, { "Rodar de mãos dadas", "roda" }, { "Dormir sentados", "dormir" }, { "Comer pizza", "pizza" }, { "Comer hambúrguer", "hamburguer" }, { "Ana com raiva, João pede perdão", "raiva" } };
+        public static readonly string[,] CenasJuntos = { { "Ouvir música", "musica" }, { "João entregar chocolate", "chocolate" }, { "João entregar coca", "coca" }, { "Rodar de mãos dadas", "roda" }, { "Dormir sentados", "dormir" }, { "Comer pizza", "pizza" }, { "Comer hambúrguer", "hamburguer" }, { "Ana com raiva, João pede perdão", "raiva" },
+            { "Se declarar", "declaracao" }, { "João nerd, Ana rindo", "nerd" }, { "Beijo na tela e ciúme", "ciume" }, { "Torcer no Game Boy", "gameboy" }, { "Foto do João dormindo", "soneca" }, { "Elogiar a maquiagem", "maquiagem" }, { "Tirar selfies", "selfie" }, { "Ana oferecer Monster", "monster" } };
+        protected const int Declaracao = 8;
         const double Raio = 23;
-        static readonly double[] Distancia = { 84, 92, 92, Raio * 2, 66, 84, 84, 90 };
+        static readonly double[] Distancia = { 84, 92, 92, Raio * 2, 66, 84, 84, 90, 84, 88, 88, 92, 124, 88, 92, 92 };
         const int Fim = 99;
         public readonly Estado Eu = new Estado { Pedido = Environment.TickCount }, Outro = new Estado();
         public bool ComOOutro { get { return aceito; } }

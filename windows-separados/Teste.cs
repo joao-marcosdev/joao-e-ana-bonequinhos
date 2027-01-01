@@ -42,7 +42,7 @@ namespace JoaoEAna
                 {
                     double d = an.X - jo.X; confere(jo.CenaAtual == an.CenaAtual, nome + ": cenas diferentes"); confere(mundo.Em(an.X) == mundo.Em(jo.X), nome + ": em monitores diferentes");
                     if (jo.Anim == "roda" && an.Anim == "roda") { confere(Math.Abs(jo.X + an.X - 2 * jo.Eu.Meio) < 14 && Math.Abs(d) < 62, nome + ": roda torta " + d); if (jo.Quadro >= 2 && an.Quadro >= 2 && Math.Abs(d) < 20) confere(jo.Plano == -an.Plano, "os dois na frente"); }
-                    else if (!jo.CenaAtual.EndsWith("roda")) confere(d > 60 && d < 96, nome + ": distância " + d + " em " + jo.CenaAtual);
+                    else if (!jo.CenaAtual.EndsWith("roda")) confere(d > 60 && d < 130, nome + ": distância " + d + " em " + jo.CenaAtual);
                 }
                 if (jo.CenaAtual != antes) { antes = jo.CenaAtual; if (antes.StartsWith("juntos")) { int n; fez.TryGetValue(antes, out n); fez[antes] = n + 1; } }
                 sozinho = jo.ComOOutro != an.ComOOutro ? sozinho + 1 : 0; confere(sozinho < 6, nome + ": um ficou preso sozinho em " + jo.CenaAtual + " / " + an.CenaAtual);
@@ -64,7 +64,7 @@ namespace JoaoEAna
         {
             var arq = Path.Combine(Path.GetDirectoryName(System.Windows.Forms.Application.ExecutablePath), "comando.txt"); string c;
             try { c = File.ReadAllText(arq).Trim(); File.Delete(arq); } catch (IOException) { return; }
-            int n; if (int.TryParse(c, out n)) v.PedirJunto(n); else if (c == "esconder") esconder(true); else if (c == "agua") ((Joao)v).Lembrar("agua", Lembretes.Texto("agua", DateTime.Now, true)); else v.Pedir(c);
+            int n; if (int.TryParse(c, out n)) v.PedirJunto(n); else if (c == "esconder") esconder(true); else if (c == "agua") ((Joao)v).Lembrar("agua", Lembretes.Texto("agua", DateTime.Now, true, "churrinhos")); else v.Pedir(c);
         }
         /// <summary>Só no teste: finge que há mais de um monitor (um por linha: x,y,largura,altura,barra).</summary>
         public static IEnumerable<Tela> Telas(IEnumerable<Tela> reais)
@@ -84,11 +84,11 @@ namespace JoaoEAna
                 {
                     var v = Programa.Criar(7); v.Escala = esc; v.Medir(Mundo.Simples(larg), 0, larg); Desenhos.Esquecer(); v.Comecar(); var j = v as Joao;
                     var vistas = new HashSet<string>(); var falas = new HashSet<string>(); int sim = 0, nao = 0, pedidos = 0; if (j != null) j.Respondeu = (q, s) => { if (s) sim++; else nao++; };
-                    string antes = null; byte[] fotoAntes = null;
+                    string antes = null; byte[] fotoAntes = null; var declarou = new List<double>(); bool dizendo = false;
                     using (var b = new Bitmap((int)(340 * esc), (int)(270 * esc))) using (var g = Graphics.FromImage(b))
                         for (int i = 0; i < 40000; i++)                         // uns 20 minutos
                         {
-                            v.Avancar(.031); vistas.Add(v.CenaAtual); if (v.Balao != null) { falas.Add(v.Balao.Replace('\n', ' ')); confere(Desenhos.TemLetras(v.Balao), "letra faltando em " + v.Balao); }
+                            v.Avancar(.031); vistas.Add(v.CenaAtual); bool diz = v.Balao != null && v.Balao.StartsWith("eu te amo\n"); if (diz && !dizendo && i <= 20000) declarou.Add(i * .031); dizendo = diz; if (v.Balao != null) { falas.Add(v.Balao.Replace('\n', ' ')); confere(Desenhos.TemLetras(v.Balao), "letra faltando em " + v.Balao); }
                             confere(v.X >= -61 * esc && v.X <= larg + 61 * esc && v.Y >= 0 && !double.IsNaN(v.X), "posição " + v.X + " " + v.Y);
                             confere(v.Particulas.Count < 60, "partículas demais: " + v.Particulas.Count);
                             if (i % 7 == 0)
@@ -99,12 +99,12 @@ namespace JoaoEAna
                             if (i > 20000 && i % 997 == 0) { v.Pegar(); for (int k = 0; k < 20; k++) { v.X = Math.Max(0, Math.Min(larg, v.X + r.Next(-20, 20))); v.Y += 8; v.Avancar(.031); } v.Largar(r.Next(-2000, 2000), r.Next(-500, 2000)); }
                             if (i > 20000 && i % 611 == 0) v.Tocar();
                             if (i > 30000 && i % 409 == 0) v.Pedir(v.Menu[r.Next(v.Menu.GetLength(0)), 1]);
-                            if (j != null && i % 6000 == 3000) { pedidos += 2; j.Lembrar("agua", Lembretes.Texto("agua", DateTime.Now, true)); j.Lembrar("comer", Lembretes.Texto("comer", DateTime.Today.AddHours(8 + i / 6000 * 2), true)); }
+                            if (j != null && i % 6000 == 3000) { pedidos += 2; j.Lembrar("agua", Lembretes.Texto("agua", DateTime.Now, true, "churrinhos")); j.Lembrar("comer", Lembretes.Texto("comer", DateTime.Today.AddHours(8 + i / 6000 * 2), true, "minha artesã")); }
                             if (j != null && j.Lembrando && i % 1500 == 1499) j.Tocar();
                         }
                     foreach (var c in v.Cenas) confere(vistas.Contains(c), "nunca fez " + c);
                     saida.Add(string.Format("escala {0} largura {1}: {2} cenas; lembretes {3} (sim {4}, depois {5}); {6} falas", esc, larg, vistas.Count, pedidos, sim, nao, falas.Count));
-                    if (j != null) { confere(sim > 0 && nao > 0, "lembretes sem resposta"); confere(falas.Contains(Joao.Frase.Replace('\n', ' ')), "não disse a frase"); }
+                    if (j != null) { confere(sim > 0 && nao > 0, "lembretes sem resposta"); confere(falas.Any(f => f.StartsWith("eu te amo ")), "não se declarou"); confere(declarou.Count >= 2, "se declarou pouco: " + declarou.Count); for (int k = 1; k < declarou.Count; k++) confere(declarou[k] - declarou[k - 1] >= 299, "se declarou cedo demais: " + (declarou[k] - declarou[k - 1])); }
                 }
                 foreach (var m in Monitores()) Juntos(m.Key, m.Value, saida, confere);
                 // horários

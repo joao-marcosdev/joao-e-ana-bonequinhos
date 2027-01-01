@@ -98,6 +98,7 @@ namespace JoaoEAna
 
         /// <summary>Altura do desenho mais alto dessa animação: o nome e o balão ficam logo acima.</summary>
         public static int Altura(string nome) { int m = 0; foreach (var q in quadros[nome]) m = Math.Max(m, -q.Dy); return m; }
+        public static bool Existe(string nome) { return quadros.ContainsKey(nome); }
         public static int Quantos(string nome) { return quadros[nome].Length; }
 
         // ---------- letras em quadradinhos ----------

@@ -8,21 +8,24 @@ namespace JoaoEAna
     /// <summary>As cenas do João e os lembretes de água e comida.</summary>
     class Joao : Vida
     {
-        public const string Frase = "eu te amo\nprincesa \u2665";
+        public static readonly string[] Apelidos = { "princesa", "neném", "meu amor", "churrinhos", "minha artesã" };
+        const double CadaCarinho = 300;                       // de quantos em quantos segundos ele se declara sozinho
         public override string Nome { get { return "João"; } }
         public override bool TemLembretes { get { return true; } }
-        public override string[,] Menu { get { return new[,] { { "Dizer \"eu te amo princesa\"", "fala" }, { "Fazer o nerd", "nerd" }, { "Mandar beijo", "beijo" }, { "Ouvir música", "musica" }, { "Jogar Game Boy", "gameboy" }, { "Deitar e dormir", "dormir" }, { "Passear", "passeio" } }; } }
+        public override string[,] Menu { get { return new[,] { { "Dizer \"eu te amo\"", "fala" }, { "Fazer o nerd", "nerd" }, { "Mandar beijo", "beijo" }, { "Ouvir música", "musica" }, { "Jogar Game Boy", "gameboy" }, { "Tomar um Monster", "monster" }, { "Deitar e dormir", "dormir" }, { "Passear", "passeio" } }; } }
 
         /// <summary>Avisa se ela confirmou o lembrete (true) ou se é para lembrar de novo mais tarde (false).</summary>
         public Action<string, bool> Respondeu = (tipo, sim) => { };
         readonly Queue<KeyValuePair<string, string>> fila = new Queue<KeyValuePair<string, string>>();     // lembretes esperando a vez: tipo e texto
-        string lembrete; double proximaFrase = 12;
+        string lembrete, apelido; double proximaFrase = CadaCarinho;
+        /// <summary>A declaração, com um apelido diferente do da última vez. Recomeça a contagem.</summary>
+        string Carinho() { proximaFrase = CadaCarinho; var outros = Apelidos.Where(a => a != apelido).ToArray(); apelido = outros[sorte.Next(outros.Length)]; return "eu te amo\n" + apelido + " \u2665"; }
         bool Dormindo { get { return Anim == "dorme" || Anim == "bocejo"; } }
         public bool Lembrando { get { return lembrete != null; } }
 
         public Joao(int? semente = null) : base(semente)
         {
-            cenas["musica"] = Musica; cenas["beijo"] = Beijo; cenas["gameboy"] = GameBoy; cenas["dormir"] = Dormir; cenas["nerd"] = Nerd; cenas["fala"] = Fala;
+            cenas["musica"] = Musica; cenas["beijo"] = Beijo; cenas["gameboy"] = GameBoy; cenas["dormir"] = Dormir; cenas["nerd"] = Nerd; cenas["fala"] = Fala; cenas["monster"] = Monster;
         }
         protected override IEnumerator Oi() { return Fala(); }
         public override void Pedir(string nome)
@@ -50,8 +53,8 @@ namespace JoaoEAna
             if (Outro.Vivo) proximoEncontro -= segundos; else proximoEncontro = 12;
             if (fila.Count > 0 && lembrete == null && !ComOOutro && !NoAr && CenaAtual != "chegando") { var f = fila.Dequeue(); lembrete = f.Key; Calar(); Recomecar(Lembrete(f.Key, f.Value)); }
             base.UmPasso(segundos);
-            if (Balao != null) proximaFrase = Sorteia(20, 40);
-            else if (!Dormindo && !ComOOutro && lembrete == null && !NaMao && CenaAtual != "chegando" && (proximaFrase -= dt) <= 0) Dizer(Frase, 4.5);      // de vez em quando fala, seja o que estiver fazendo
+            proximaFrase -= segundos;                            // com a Ana por perto ele se declara para ela (EntreCenas); sozinho, fala o que estiver fazendo
+            if (proximaFrase <= (Outro.Vivo ? -90 : 0) && Balao == null && !Dormindo && !ComOOutro && lembrete == null && !NaMao && CenaAtual != "chegando") Dizer(Carinho(), 4.5);
         }
 
         // ---------- os dois juntos ----------
@@ -71,8 +74,10 @@ namespace JoaoEAna
         }
         protected override IEnumerator EntreCenas()
         {
-            if (!Outro.Vivo || proximoEncontro > 0) yield break;
-            if (proximas.Count == 0) foreach (int c in Enumerable.Range(0, CenasJuntos.GetLength(0)).OrderBy(c => sorte.Next())) proximas.Enqueue(c);
+            if (!Outro.Vivo) yield break;
+            if (proximaFrase <= 0) { yield return Convidar(Declaracao, false); yield break; }
+            if (proximoEncontro > 0) yield break;
+            if (proximas.Count == 0) foreach (int c in Enumerable.Range(0, CenasJuntos.GetLength(0)).Where(c => c != Declaracao).OrderBy(c => sorte.Next())) proximas.Enqueue(c);
             int cena = proximas.Dequeue(); yield return Convidar(cena, false); if (proximoEncontro == 8) proximas.Enqueue(cena);
         }
         public override void PedirJunto(int cena)
@@ -91,9 +96,9 @@ namespace JoaoEAna
                 case "chocolate":
                 case "coca":
                     string da = cena == "coca" ? "dacoca" : "dachoco";
-                    Dizer("pra você\nprincesa!", 2.6); yield return Repetir(4, da, 0, .35, 1, .35); yield return Esperar(2);      // ela pega
+                    Dizer("pra você!", 2.6); yield return Repetir(4, da, 0, .35, 1, .35); yield return Esperar(2);      // ela pega
                     yield return Quadros("fala", 0, .4); yield return Esperar(3);
-                    yield return Fala(); yield return Quadros("frente", 0, .1); yield return Esperar(4); Coracoes(3); yield return Quadros("fala", 0, 1); break;
+                    yield return Gesto(); yield return Quadros("frente", 0, .1); yield return Esperar(4); Coracoes(3); yield return Quadros("fala", 0, 1); break;
                 case "roda":
                     Dizer("segura minha mão!", 2); yield return Repetir(3, "fala", 1, .18, 0, .18, 2, .16, 0, .16); yield return Esperar(2);
                     yield return Roda(8); yield return Repetir(3, "fala", 1, .2, 0, .2); break;
@@ -110,11 +115,28 @@ namespace JoaoEAna
                 case "raiva":
                     yield return Quadros("susto", 1, .1); yield return Esperar(2);                                       // ela: hunf!
                     Dizer("o que eu fiz?", 2); yield return Quadros("susto", 0, 2.2, 1, .1); yield return Esperar(3); yield return Esperar(4);      // ela: você sabe!
-                    Dir = 1; Dizer("me perdoa\nprincesa!", 3); for (int i = 0; i < 4; i++) { Gota(); yield return Quadros("perdao", 0, .4, 1, .4); }
+                    Dir = 1; Dizer("me perdoa!", 3); for (int i = 0; i < 4; i++) { Gota(); yield return Quadros("perdao", 0, .4, 1, .4); }
                     yield return Esperar(5); yield return Esperar(6);                                                 // ela: não!
                     Dizer("por favorzinho!", 3); for (int i = 0; i < 3; i++) { Gota(); yield return Quadros("perdao", 2, .7, 0, .3, 1, .3); }
                     yield return Esperar(7); yield return Esperar(8);                                                 // ela ri
-                    yield return Fala(); yield return Beijo(); break;
+                    yield return Gesto(); yield return Beijo(); break;
+                case "declaracao": yield return Fala(); yield return Esperar(2); yield return Gesto(); break;
+                case "nerd":
+                    yield return Nerd(); yield return Esperar(2); yield return Repetir(5, "nerd", 1, .2, 2, .18, 0, .16, 2, .18); break;
+                case "ciume":                                                                                 // beijo para a tela... e o dela?
+                    yield return Beijo(); yield return Quadros("frente", 0, .1); yield return Esperar(2); yield return Esperar(3);
+                    Dizer("toma o seu!", 2); Coracoes(3); yield return Quadros("beijo", 1, .5, 2, .6, 3, .6); Coracoes(4); yield return Esperar(4); yield return Gesto(); break;
+                case "gameboy": Dir = 1; yield return GameBoy(1, 10); yield return Esperar(2); yield return Gesto(); break;
+                case "soneca":
+                    Dir = -1; Dizer("que soninho...", 2); yield return Quadros("bocejo", 0, 1.4, 1, .8); yield return Cochilo(4); yield return Esperar(2);
+                    yield return Cochilo(2); yield return Esperar(3); Dizer("ei!", 1.5); yield return Quadros("susto", 0, 1.5); yield return Esperar(4); yield return Quadros("susto", 1, 1.4, 0, .6); break;
+                case "monster":                                                                               // ela oferece, ele toma
+                    yield return Esperar(2); Sabor = Eu.Vez * 7 % Sabores; Dizer("opa, quero!", 2); yield return Quadros("monster", 0, 2.2); yield return Esperar(3);
+                    yield return Beber(); yield return Esperar(4); Dizer("obrigado amor!", 2.5); yield return Gesto(); break;
+                case "maquiagem": yield return Esperar(2); Dizer("que linda!", 2.5); yield return Gesto(); break;
+                case "selfie":
+                    yield return Esperar(2); yield return Quadros("fala", 3, .1); yield return Esperar(3); yield return Quadros("nerd", 1, .1); yield return Esperar(4); yield return Quadros("beijo", 1, .1);
+                    yield return Esperar(5); yield return Gesto(); break;
             }
         }
         void Gota() { Soltar("gota", 20, 62, .7); Particulas[Particulas.Count - 1].V = -38 * Escala; Particulas[Particulas.Count - 1].Dura = 1; }
@@ -122,13 +144,13 @@ namespace JoaoEAna
         // ---------- cenas ----------
         IEnumerator Fala()
         {
-            Dizer(Frase, 4.5);
-            for (int i = 0; i < 6; i++) yield return Quadros("fala", 1, .16, 0, .1, 2, .14, 0, .12);
+            Dizer(Carinho(), 4.5); yield return Repetir(6, "fala", 1, .16, 0, .1, 2, .14, 0, .12);
             Coracoes(4); yield return Quadros("fala", 3, .8, 0, .8);
         }
+        IEnumerator Gesto() { Coracoes(4); yield return Repetir(5, "fala", 1, .18, 0, .16, 2, .16, 0, .14); }      // carinho sem palavras
         IEnumerator Nerd()                          // o emoji: óculos, dentões e dedo para cima
         {
-            yield return Quadros("nerd", 0, .5); Dizer(Frase, 5);
+            yield return Quadros("nerd", 0, .5); Dizer("tecnicamente...", 3);
             for (int i = 0; i < 7; i++) yield return Quadros("nerd", 1, .2, 2, .18, 0, .16, 2, .18);
             yield return Quadros("nerd", 0, 1);
         }
@@ -145,10 +167,21 @@ namespace JoaoEAna
                 yield return Quadros("beijo", 2, .55, 3, .75); if (i == 0) yield return Quadros("beijo", 1, .4);
             }
         }
-        IEnumerator GameBoy()
+        IEnumerator Monster()                       // um dos 15 sabores, sorteado
         {
-            Dir = sorte.Next(2) * 2 - 1;
-            for (int i = 0; i < 20; i++) yield return Quadros("gameboy", 0, .2, 2, .12, 1, .2, 2, .1, 3, .2);
+            Sabor = sorte.Next(Sabores); Dizer("hora do monster!", 2.2); yield return Quadros("monster", 0, 2.2);
+            yield return Beber(); Dizer("energia!", 2); for (int i = 0; i < 2; i++) { Vy = 260 * Escala; yield return Quadros("fala", 1, .5); } yield return Quadros("fala", 0, .8);
+        }
+        IEnumerator Beber()
+        {
+            Anim = "monster"; Dir = 1; Quadro = 1; yield return Pausa(.6); Dizer("tsss!", 1.2); for (int i = 0; i < 9; i++) { Soltar("bolha", Sorteia(-6, 10), Sorteia(60, 68), Sorteia(.7, 1.2)); yield return Pausa(.08); }
+            yield return Pausa(.5); yield return Repetir(3, "monster", 2, 1.2, 1, .7); Dizer("ahhh!", 1.8); yield return Quadros("monster", 3, 1.8);
+        }
+        IEnumerator GameBoy() { return GameBoy(sorte.Next(2) * 2 - 1, 20); }
+        IEnumerator GameBoy(int lado, int vezes)
+        {
+            Dir = lado;
+            for (int i = 0; i < vezes; i++) yield return Quadros("gameboy", 0, .2, 2, .12, 1, .2, 2, .1, 3, .2);
             yield return ComFrase("passei de fase!", 2.2, "gameboy");
         }
         IEnumerator ComFrase(string texto, double s, string anim) { Dizer(texto, s); yield return Quadros(anim, 0, .4, 2, .4, 0, .4, 2, .4); }
@@ -156,9 +189,9 @@ namespace JoaoEAna
         {
             yield return Ir(Limitar(X, Mundo.Em(X).Ini + 90 * Escala, Mundo.Em(X).Fim - 90 * Escala), false); Dir = sorte.Next(2) * 2 - 1;
             Calar(); yield return Quadros("bocejo", 0, 1.2, 1, .8);
-            for (int i = 0; i < 12; i++) { Soltar("z", Dir * -20, 62, i % 2 == 0 ? .8 : 1.1); yield return Quadros("dorme", 0, 1.1, 1, 1.1); }
-            yield return Quadros("bocejo", 1, .5, 0, 1);
+            yield return Cochilo(12); yield return Quadros("bocejo", 1, .5, 0, 1);
         }
+        IEnumerator Cochilo(int vezes) { for (int i = 0; i < vezes; i++) { Soltar("z", Dir * -20, 62, i % 2 == 0 ? .8 : 1.1); yield return Quadros("dorme", 0, 1.1, 1, 1.1); } }
 
         // ---------- lembretes ----------
         IEnumerator Lembrete(string tipo, string texto)
@@ -175,7 +208,7 @@ namespace JoaoEAna
         }
         IEnumerator Obrigado()
         {
-            CenaAtual = "obrigado"; Dizer("boa, princesa!", 3.5); Coracoes(8); yield return Quadros("fala", 1, .2, 0, .2, 1, .2, 0, 1); yield return Beijo(); yield return Roteiro(null);
+            CenaAtual = "obrigado"; Dizer("boa!", 3.5); Coracoes(8); yield return Quadros("fala", 1, .2, 0, .2, 1, .2, 0, 1); yield return Beijo(); yield return Roteiro(null);
         }
     }
 }

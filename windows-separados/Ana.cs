@@ -56,8 +56,26 @@ namespace JoaoEAna
                     yield return Quadros("raiva", 1, .1); yield return Esperar(7);
                     Dizer("haha bobo!\neu te perdoo", 3); Coracoes(5); yield return Repetir(7, "ri", 0, .11, 1, .11, 2, .11, 3, .11); yield return Esperar(8);
                     yield return Repetir(12, "ri", 0, .12, 1, .12, 2, .12, 3, .12); yield return Repetir(6, "feliz", 0, .17, 1, .17); Coracoes(6); break;
+                case "declaracao": yield return Esperar(2); Dizer("eu te amo mais!", 3); yield return Feliz(); break;
+                case "nerd": yield return Esperar(2); Dizer("haha bobo!", 3); yield return Rir(8); Coracoes(4); break;
+                case "ciume":
+                    yield return Esperar(2); Dizer("e o meu?", 2); Raivinha(); yield return Quadros("raiva", 2, .8, 0, 1.2); yield return Esperar(3); yield return Esperar(4); yield return Feliz(); break;
+                case "gameboy": Dizer("você consegue!", 2); yield return Repetir(3, "feliz", 0, .17, 1, .17); yield return Quadros("frente", 0, .1); yield return Esperar(2); Dizer("boa amor!", 2); yield return Feliz(); break;
+                case "soneca":                                                                                // tira uma foto dele dormindo
+                    yield return Esperar(2); Dizer("vou tirar foto", 2); yield return Quadros("selfie", 0, 2.2, 1, .12, 0, .1, 1, .14, 0, 1.4); yield return Esperar(3);
+                    yield return Quadros("frente", 0, .1); yield return Esperar(4); Dizer("que fofo!", 2.5); Coracoes(4); yield return Rir(6); break;
+                case "monster":
+                    Sabor = Eu.Vez * 7 % Sabores; Dizer("quer um monster?", 2.6); yield return Repetir(4, "damonster", 0, .35, 1, .35); yield return Esperar(2);
+                    yield return Repetir(4, "feliz", 0, .17, 1, .17); yield return Quadros("frente", 0, .1); yield return Esperar(3); yield return Esperar(4); yield return Feliz(); break;
+                case "maquiagem": yield return Maquiagem(); yield return Esperar(2); Coracoes(4); for (int i = 0; i < 4; i++) { Brilhar(3); yield return Quadros("pronta", i % 2, .6); } break;
+                case "selfie":
+                    Dizer("vem tirar foto!", 1.8); yield return Repetir(5, "feliz", 0, .17, 1, .17); yield return Esperar(2);
+                    for (int i = 0; i < 3; i++) { if (i == 0) Dizer("xis!", 1.6); yield return Foto(i); yield return Esperar(3 + i); }
+                    Dizer("ficou linda!", 2); yield return Feliz(); break;
             }
         }
+        IEnumerator Rir(int vezes) { return Repetir(vezes, "ri", 0, .11, 1, .11, 2, .11, 3, .11); }
+        IEnumerator Foto(int pose) { return Quadros("selfie", pose * 2, 1.3, pose * 2 + 1, .12, pose * 2, .1, pose * 2 + 1, .14, pose * 2, .8); }
         void Raivinha() { Soltar("raivinha", Sorteia(34, 46), Sorteia(76, 96)); }
 
         protected override IEnumerator Oi() { return Feliz(); }
@@ -112,7 +130,7 @@ namespace JoaoEAna
             for (int pose = 0; pose < 3; pose++)
             {
                 if (pose == 0) Dizer("xis!", 1.8);
-                yield return Quadros("selfie", pose * 2, 1.3, pose * 2 + 1, .12, pose * 2, .1, pose * 2 + 1, .14, pose * 2, .8);
+                yield return Foto(pose);
             }
             Coracoes(4); yield return Quadros("selfie", 0, .8);
         }

@@ -37,12 +37,12 @@ namespace JoaoEAna
             ultima = agora;
             return hora;
         }
-        public static string Texto(string tipo, DateTime agora, bool nasRefeicoes)
+        public static string Texto(string tipo, DateTime agora, bool nasRefeicoes, string apelido)
         {
-            if (tipo == "agua") return "bebe água\nprincesa!\nclica em mim";
-            if (!nasRefeicoes) return "já comeu\nprincesa?\nclica em mim";
+            if (tipo == "agua") return "bebe água\n" + apelido + "!\nclica em mim";
+            if (!nasRefeicoes) return "já comeu\n" + apelido + "?\nclica em mim";
             double h = agora.TimeOfDay.TotalHours;
-            return "hora " + (h < 11 ? "do café" : h < 15 ? "do almoço" : h < 18 ? "do lanche" : "da janta") + "\nprincesa!\nclica em mim";
+            return "hora " + (h < 11 ? "do café" : h < 15 ? "do almoço" : h < 18 ? "do lanche" : "da janta") + "\n" + apelido + "!\nclica em mim";
         }
     }
 }

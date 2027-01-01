@@ -149,7 +149,7 @@ namespace JoaoEAna
         void Ritmo(int ms) { if (relogio.Interval != ms) relogio.Interval = ms; }
         void Lembrar(string tipo)
         {
-            var texto = Lembretes.Texto(tipo, DateTime.Now, config.Comer == Lembretes.NasRefeicoes);
+            var texto = Lembretes.Texto(tipo, DateTime.Now, config.Comer == Lembretes.NasRefeicoes, Joao.Apelidos[DateTime.Now.Second % Joao.Apelidos.Length]);
             if (escondido) bandeja.ShowBalloonTip(8000, vida.Nome, texto.Replace("\nclica em mim", "").Replace('\n', ' '), ToolTipIcon.None);      // escondido: avisa pelo Windows
             else ((Joao)vida).Lembrar(tipo, texto);
         }
