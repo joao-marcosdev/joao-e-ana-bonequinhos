@@ -1,7 +1,7 @@
 # João e Ana: bonequinhos de pixel art
 
 Um casal em pixel art que passeia pela tela: se abraça, se beija, troca uma rosa, faz caretas, anda de mãos dadas e muito mais.
-Fiz em duas versões, com as mesmas animações: um programa para Windows e uma extensão de navegador.
+Há três versões: um programa para Windows com o casal, uma extensão de navegador com as mesmas animações e dois programas separados, um para cada personagem, que interagem quando estão abertos ao mesmo tempo.
 
 ![Os dois se abraçando, trocando uma rosa, se beijando, fazendo caretas e girando](imagens/demonstracao.gif)
 
@@ -9,14 +9,35 @@ Fiz em duas versões, com as mesmas animações: um programa para Windows e uma 
 
 | Versão | Funciona em | Arquivo |
 |---|---|---|
-| Programa | Windows 10 e 11, sem instalar nada | [JoaoEAna-Windows.zip](downloads/JoaoEAna-Windows.zip) |
+| Casal | Windows 10 e 11, sem instalar nada | [JoaoEAna-Windows.zip](downloads/JoaoEAna-Windows.zip) |
+| João e Ana separados | Windows 10 e 11, sem instalar nada | [JoaoEAna-Separados.zip](downloads/JoaoEAna-Separados.zip) |
 | Extensão | Navegadores baseados no Chromium, no computador | [JoaoEAna-Extensao.zip](downloads/JoaoEAna-Extensao.zip) |
 
 Cada ZIP tem um `LEIA-ME.txt` com o passo a passo.
 
 O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinatura digital. O código-fonte está todo neste repositório.
 
-## O que eles fazem
+## Versão com os dois separados
+
+![Ouvindo música, coca, pizza, hambúrguer, rodando de mãos dadas, dormindo e pedindo perdão](imagens/separados.png)
+
+- **João:** música, beijo para a tela, Game Boy, dormir, imitação do emoji nerd e lembretes de beber água e de comer
+- **Ana:** maquiagem, música, coca, chocolate e selfies
+- **Os dois juntos:** música, entrega de chocolate e de coca, rodar de mãos dadas, dormir sentados, pizza, hambúrguer, e briga com pedido de perdão
+- Andam por todos os monitores e evitam o que tiver jogo ou vídeo em tela cheia
+
+O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
+
+| Arquivo | Papel |
+|---|---|
+| `Vida.cs` | O que os dois têm em comum: andar, cair, falar e sortear cenas |
+| `Joao.cs`, `Ana.cs` | As cenas de cada um |
+| `Juntos.cs` | A conversa entre os dois programas, por memória compartilhada (`MemoryMappedFile`), e a sincronia das cenas |
+| `Mundo.cs` | Os monitores, tratados como um corredor só |
+| `Lembretes.cs` | Os horários de água e comida |
+| `Teste.cs` | Simulação de horas de uso, sem abrir janela |
+
+## O que o casal faz
 
 - 11 cenas, sorteadas ou escolhidas no menu
 - Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
@@ -51,6 +72,16 @@ dotnet build -c Release
 ```
 
 O programa fica em `windows/bin/Release/net46/JoaoEAna.exe`.
+
+Para a versão separada:
+
+```bash
+cd windows-separados
+dotnet build -c Release
+dotnet build -c Release -p:Quem=Ana
+```
+
+O primeiro comando de compilação gera o `Joao.exe` e o segundo, o `Ana.exe`, em `windows-separados/bin/Release/net46/`.
 
 ## Usar a extensão a partir do código
 

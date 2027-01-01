@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- dotnet build -c Release               gera o Joao.exe
+       dotnet build -c Release -p:Quem=Ana   gera o Ana.exe -->
+  <PropertyGroup>
+    <Quem Condition="'$(Quem)' == ''">Joao</Quem>
+    <DefineConstants Condition="'$(Quem)' == 'Ana'">$(DefineConstants);ANA</DefineConstants>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net46</TargetFramework>   <!-- já vem em todo Windows 10 e no Windows 11 -->
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>$(Quem)</AssemblyName>
+    <RootNamespace>JoaoEAna</RootNamespace>
+    <ApplicationIcon>desenhos\$(Quem)\icone.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Optimize>true</Optimize>
+    <DebugType>none</DebugType>
+    <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
+    <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
+    <Version>1.0.0</Version>
+    <Product>$(Quem)</Product>
+    <AssemblyTitle>$(Quem) na área de trabalho</AssemblyTitle>
+    <SatelliteResourceLanguages>none</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="desenhos\$(Quem)\bonecos.png" LogicalName="bonecos.png" />
+    <EmbeddedResource Include="desenhos\$(Quem)\quadros.txt" LogicalName="quadros.txt" />
+    <EmbeddedResource Include="desenhos\$(Quem)\icone.ico" LogicalName="icone.ico" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>
