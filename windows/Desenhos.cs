@@ -90,7 +90,7 @@ namespace JoaoEAna
                 Nitido(g);
                 g.DrawImage(dir > 0 ? folha : espelho, new Rectangle(0, 0, b.Width, b.Height), dir > 0 ? q.X : folha.Width - q.X - q.L, q.Y, q.L, q.A, GraphicsUnit.Pixel);
             }
-            if (prontos.Count > 90) Esquecer();              // não deixa a memória crescer sem fim
+            if (prontos.Count > 110) Esquecer();              // não deixa a memória crescer sem fim
             return prontos[chave] = b;
         }
         /// <summary>Ao trocar de tamanho, joga fora os desenhos do tamanho antigo.</summary>
@@ -107,7 +107,7 @@ namespace JoaoEAna
         {
             ['A'] = "2:.XXX./X...X/XXXXX/X...X/X...X/X...X/X...X", ['a'] = "4:.XXX./....X/.XXXX/X...X/.XXXX", ['b'] = "2:X..../X..../XXXX./X...X/X...X/X...X/XXXX.", ['c'] = "4:.XXX./X...X/X..../X...X/.XXX.",
             ['d'] = "2:....X/....X/.XXXX/X...X/X...X/X...X/.XXXX", ['e'] = "4:.XXX./X...X/XXXXX/X..../.XXXX", ['f'] = "2:..XX/.X../XXXX/.X../.X../.X../.X..",
-            ['g'] = "4:.XXXX/X...X/X...X/.XXXX/....X/....X/.XXX.", ['h'] = "2:X..../X..../XXXX./X...X/X...X/X...X/X...X", ['i'] = "2:X/./X/X/X/X/X",
+            ['G'] = "2:.XXX./X...X/X..../X.XXX/X...X/X...X/.XXX.", ['g'] = "4:.XXXX/X...X/X...X/.XXXX/....X/....X/.XXX.", ['h'] = "2:X..../X..../XXXX./X...X/X...X/X...X/X...X", ['i'] = "2:X/./X/X/X/X/X",
             ['j'] = "2:...X/..../...X/...X/...X/...X/...X/X..X/.XX.", ['l'] = "2:X./X./X./X./X./X./.X", ['m'] = "4:XX.X./X.X.X/X.X.X/X...X/X...X",
             ['n'] = "4:XXXX./X...X/X...X/X...X/X...X", ['o'] = "4:.XXX./X...X/X...X/X...X/.XXX.", ['p'] = "4:XXXX./X...X/X...X/X...X/XXXX./X..../X....",
             ['q'] = "4:.XXXX/X...X/X...X/X...X/.XXXX/....X/....X", ['r'] = "4:X.XX/XX../X.../X.../X...", ['s'] = "4:.XXXX/X..../.XXX./....X/XXXX.",

@@ -38,7 +38,7 @@ namespace JoaoEAna
     /// <summary>As escolhas do menu, guardadas em %AppData%\JoaoEAna\config.txt.</summary>
     class Config
     {
-        public bool Nicks = true, NaFrente = true; public double Tamanho = 1; public int Monitor;      // Monitor: 0 = todos; 1 = o principal; 2, 3... = os outros
+        public bool Nicks = true, NaFrente = true, Gucci = true; public double Tamanho = 1; public int Monitor;      // Monitor: 0 = todos; 1 = o principal; 2, 3... = os outros
         static string Arquivo { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JoaoEAna", "config.txt"); } }
         public static Config Ler()
         {
@@ -51,6 +51,7 @@ namespace JoaoEAna
                     if (p.Length != 2) continue;
                     if (p[0] == "nicks") c.Nicks = p[1] == "1";
                     if (p[0] == "nafrente") c.NaFrente = p[1] == "1";
+                    if (p[0] == "gucci") c.Gucci = p[1] == "1";
                     if (p[0] == "monitor" && int.TryParse(p[1], out n) && n >= 0 && n <= 16) c.Monitor = n;
                     if (p[0] == "tamanho" && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out t) && t >= 1 && t <= 3) c.Tamanho = t;
                 }
@@ -63,7 +64,7 @@ namespace JoaoEAna
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Arquivo));
-                File.WriteAllLines(Arquivo, new[] { "nicks=" + (Nicks ? 1 : 0), "nafrente=" + (NaFrente ? 1 : 0), "monitor=" + Monitor, "tamanho=" + Tamanho.ToString(CultureInfo.InvariantCulture) });
+                File.WriteAllLines(Arquivo, new[] { "nicks=" + (Nicks ? 1 : 0), "nafrente=" + (NaFrente ? 1 : 0), "monitor=" + Monitor, "gucci=" + (Gucci ? 1 : 0), "tamanho=" + Tamanho.ToString(CultureInfo.InvariantCulture) });
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
@@ -76,7 +77,7 @@ namespace JoaoEAna
 
         readonly Historia historia = new Historia();
         readonly Config config = Config.Ler();
-        readonly Janela janelaA = new Janela("João"), janelaB = new Janela("Ana");      // A mostra ele ou o casal; B mostra ela
+        readonly Janela janelaA = new Janela("João"), janelaB = new Janela("Ana"), janelaC = new Janela("Gucci"), janelaD = new Janela("Bolinha");      // A mostra ele ou o casal; B mostra ela; C, o Gucci; D, a bolinha
         readonly NotifyIcon bandeja; readonly ContextMenuStrip menu;
         readonly System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer { Interval = 31 };
         readonly Stopwatch cronometro = Stopwatch.StartNew();
@@ -93,7 +94,7 @@ namespace JoaoEAna
             menu = MontarMenu();
             using (var s = Desenhos.Recurso("icone.ico")) bandeja = new NotifyIcon { Icon = new Icon(s, SystemInformation.SmallIconSize), Text = "João e Ana", ContextMenuStrip = menu, Visible = true };
             bandeja.DoubleClick += (o, e) => Esconder(!escondidos);
-            foreach (var j in new[] { janelaA, janelaB })
+            foreach (var j in new[] { janelaA, janelaB, janelaC })
             {
                 var janela = j;
                 j.MouseDown += (o, e) => { if (e.Button == MouseButtons.Left) Apertar(janela); };
@@ -106,8 +107,8 @@ namespace JoaoEAna
                 j.FormClosed += (o, e) => ExitThread();                  // Alt+F4 ou Gerenciador de Tarefas: encerra de verdade
                 j.Show();
             }
-            Medir(); AplicarCamada();
-            historia.MostrarNicks = config.Nicks; historia.Comecar();
+            janelaD.Show(); Medir(); AplicarCamada();
+            historia.MostrarNicks = config.Nicks; historia.ComGucci = config.Gucci; historia.Comecar();
             relogio.Tick += (o, e) => Quadro(); relogio.Start();
         }
 
@@ -120,21 +121,28 @@ namespace JoaoEAna
                 Teste.Comando(historia);
 #endif
             }
-            if (escondidos || telaCheia) { janelaA.Sumir(); janelaB.Sumir(); return; }
+            if (escondidos || telaCheia) { janelaA.Sumir(); janelaB.Sumir(); janelaC.Sumir(); janelaD.Sumir(); return; }
             Arrastar(dt);
             historia.Avancar(dt);
             Boneco ele = historia.Ele, ela = historia.Ela;
             if (historia.Juntos) { Pintar(janelaA, historia.Par.X, historia.Par.Y, historia.Par); janelaB.Sumir(); }      // primeiro aparece, depois some: nenhum dos dois pisca
             else if (historia.Rodando) { Pintar(janelaA, (ele.X + ela.X) / 2, 0, ele.Plano < ela.Plano ? new[] { ele, ela } : new[] { ela, ele }); janelaB.Sumir(); }      // quem passa na frente é desenhado por último
             else { Pintar(janelaB, ela.X, ela.Y, ela); Pintar(janelaA, ele.X, ele.Y, ele); }
+            if (historia.ComGucci) Pintar(janelaC, historia.Cao.X, historia.Cao.Y, historia.Cao); else janelaC.Sumir();
+            var bola = historia.Bola; if (bola != null) PintarBola(bola.X, bola.Y); else janelaD.Sumir();
         }
         void Pintar(Janela j, double x, double y, params Boneco[] quem)
         {
             double e = historia.Escala;
-            var tam = new Size((int)(Historia.LarguraBase * e), (int)(Historia.AlturaBase * e));
+            bool cao = j == janelaC; var tam = new Size((int)((cao ? Historia.LarguraCao : Historia.LarguraBase) * e), (int)((cao ? Historia.AlturaCao : Historia.AlturaBase) * e));      // o Gucci precisa de menos espaço
             var tela = historia.Mundo.Em(x); double inicio = tela.Area.Left - tela.Ini, sobe = quem.Length > 1 ? 0 : quem[0].Degrau;      // inicio = onde o corredor começaria na tela
             int esq = (int)Math.Round(x + inicio) - tam.Width / 2, chao = tela.Area.Bottom + (int)Math.Round(sobe), topo = chao - (int)Math.Round(y) + (int)(Historia.Margem * e) - tam.Height;
-            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, inicio - esq, chao - topo, quem));
+            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, inicio - esq, chao - topo, quem), j == janelaC ? historia.RetratoDoCao() : null);
+        }
+        void PintarBola(double x, double y)          // ela voa longe do Gucci, por isso tem a própria janelinha
+        {
+            double e = historia.Escala; var tela = historia.Mundo.Em(x); int lado = (int)(12 * e);
+            janelaD.Mostrar(new Point(tela.Area.Left + (int)Math.Round(x - tela.Ini) - lado / 2, tela.Area.Bottom - (int)Math.Round(y) - lado), new Size(lado, lado), g => Desenhos.Desenhar(g, "bola", 0, lado / 2.0, lado, 1, e), "bola" + e);
         }
         void Medir()                                 // olha os monitores: o chão de cada um é a borda de cima da barra de tarefas
         {
@@ -155,13 +163,13 @@ namespace JoaoEAna
             telaCheia = podem.Count == 0;            // jogo ou vídeo em todos os monitores deles: somem até acabar
             historia.MudarMundo(telaCheia ? historia.Mundo : new Mundo(podem), nova);
         }
-        void AplicarCamada() { Win.Camada(janelaB.Handle, config.NaFrente); Win.Camada(janelaA.Handle, config.NaFrente); }
+        void AplicarCamada() { Win.Camada(janelaB.Handle, config.NaFrente); Win.Camada(janelaA.Handle, config.NaFrente); Win.Camada(janelaC.Handle, config.NaFrente); Win.Camada(janelaD.Handle, config.NaFrente); }
 
         // ---------- mouse: clicar faz carinho, arrastar leva o boneco ----------
         void Apertar(Janela j)
         {
             inicio = ultimo = Cursor.Position; var aqui = historia.Mundo.No(inicio); double x = inicio.X - aqui.Area.Left + aqui.Ini;
-            candidato = historia.Juntos ? historia.Par : j == janelaB || (historia.Rodando && Math.Abs(x - historia.Ela.X) < Math.Abs(x - historia.Ele.X)) ? historia.Ela : historia.Ele; velX = velY = 0; viApertado = false; j.Capture = true;
+            candidato = j == janelaC ? historia.Cao : historia.Juntos ? historia.Par : j == janelaB || (historia.Rodando && Math.Abs(x - historia.Ela.X) < Math.Abs(x - historia.Ele.X)) ? historia.Ela : historia.Ele; velX = velY = 0; viApertado = false; j.Capture = true;
         }
         void Arrastar(double dt)
         {
@@ -194,7 +202,7 @@ namespace JoaoEAna
             foreach (var grupo in Historia.Menu)
             {
                 var sub = new ToolStripMenuItem(grupo.Key); m.Items.Add(sub);
-                for (int i = 0; i < grupo.Value.GetLength(0); i++) { string nome = grupo.Value[i, 1]; sub.DropDownItems.Add(grupo.Value[i, 0], null, (o, e) => { Esconder(false); historia.Pedir(nome); }); }
+                for (int i = 0; i < grupo.Value.GetLength(0); i++) { string nome = grupo.Value[i, 1]; sub.DropDownItems.Add(grupo.Value[i, 0], null, (o, e) => { Esconder(false); if (grupo.Key == "Gucci" && !config.Gucci) MostrarGucci(true); historia.Pedir(nome); }); }
             }
             m.Items.Add(new ToolStripSeparator());
             var tamanho = new ToolStripMenuItem("Tamanho");
@@ -206,17 +214,18 @@ namespace JoaoEAna
             m.Items.Add(tamanho);
             var monitores = new ToolStripMenuItem("Monitor"); m.Items.Add(monitores);
             var nicks = new ToolStripMenuItem("Mostrar nomes", null, (o, e) => { config.Nicks = historia.MostrarNicks = !config.Nicks; config.Salvar(); });
+            var gucci = new ToolStripMenuItem("Mostrar o Gucci", null, (o, e) => MostrarGucci(!config.Gucci));
             var frente = new ToolStripMenuItem("Ficar na frente das janelas", null, (o, e) => { config.NaFrente = !config.NaFrente; config.Salvar(); AplicarCamada(); });
             var iniciar = new ToolStripMenuItem("Abrir junto com o Windows", null, (o, e) => IniciarComWindows(!IniciaComWindows()));
             var esconder = new ToolStripMenuItem("Esconder", null, (o, e) => Esconder(!escondidos));
-            m.Items.AddRange(new ToolStripItem[] { nicks, frente, iniciar, new ToolStripSeparator() });
+            m.Items.AddRange(new ToolStripItem[] { nicks, gucci, frente, iniciar, new ToolStripSeparator() });
             m.Items.Add("Abrir o nosso site", null, (o, e) => { try { Process.Start(new ProcessStartInfo(Site) { UseShellExecute = true }); } catch (System.ComponentModel.Win32Exception) { } });
             m.Items.Add(esconder);
             m.Items.Add("Sair", null, (o, e) => ExitThread());
             m.Opening += (o, e) =>
             {
                 MontarMonitores(monitores);
-                nicks.Checked = config.Nicks; frente.Checked = config.NaFrente; iniciar.Checked = IniciaComWindows(); esconder.Text = escondidos ? "Mostrar" : "Esconder";
+                nicks.Checked = config.Nicks; gucci.Checked = config.Gucci; frente.Checked = config.NaFrente; iniciar.Checked = IniciaComWindows(); esconder.Text = escondidos ? "Mostrar" : "Esconder";
                 foreach (ToolStripMenuItem i in tamanho.DropDownItems) i.Checked = (double)i.Tag == config.Tamanho;
             };
             return m;
@@ -233,6 +242,7 @@ namespace JoaoEAna
                 menu.DropDownItems.Add(new ToolStripMenuItem(texto, null, (o, e) => { config.Monitor = escolha; config.Salvar(); Medir(); }) { Checked = config.Monitor == escolha || (escolha == 1 && config.Monitor > telas.Count) });
             }
         }
+        void MostrarGucci(bool sim) { config.Gucci = sim; config.Salvar(); historia.MostrarGucci(sim); }
         void Esconder(bool sim) { escondidos = sim; }
         static bool IniciaComWindows()
         {
@@ -249,7 +259,7 @@ namespace JoaoEAna
         protected override void ExitThreadCore()
         {
             if (saindo) return; saindo = true;
-            relogio.Stop(); janelaA.Sumir(); janelaB.Sumir(); bandeja.Visible = false; bandeja.Dispose(); janelaA.Close(); janelaB.Close();
+            relogio.Stop(); janelaA.Sumir(); janelaB.Sumir(); janelaC.Sumir(); janelaD.Sumir(); bandeja.Visible = false; bandeja.Dispose(); janelaA.Close(); janelaB.Close(); janelaC.Close(); janelaD.Close();
             base.ExitThreadCore();
         }
     }

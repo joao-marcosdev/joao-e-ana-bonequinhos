@@ -25,6 +25,7 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 ## O que o casal faz
 
 - 28 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
+- No programa do casal, o Gucci, cachorro da Ana, segue os dois, reage ao que eles fazem e tem mais 3 cenas: chamar, bolinha e foto
 - Nas cenas em que um faz algo, o outro reage
 - João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
 - Lembretes de beber água e de comer, na extensão (começam desligados)
@@ -38,6 +39,11 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 <p align="center">
   <img src="imagens/novas-cenas.png" alt="Doze cenas do casal: declaração, nerd, Game Boy, soneca, maquiagem, selfie, perdão, ciúme, Monster, música e pizza"><br>
   <sub><b>Algumas das 28 cenas.</b> 1ª linha: declaração, João nerd, torcida no Game Boy e foto do João dormindo. 2ª: maquiagem pronta, selfie, pedido de perdão e ciúme do beijo na tela. 3ª: Ana oferece um Monster, João bebe, os dois dançam e comem pizza.</sub>
+</p>
+
+<p align="center">
+  <img src="imagens/gucci.png" alt="Gucci latindo entre os dois, esperando a bolinha, na foto com a Ana, cochilando e dançando"><br>
+  <sub><b>O Gucci.</b> Em cima: ele atende ao chamado, espera a bolinha e sai na foto. Embaixo: cochila, acompanha o Game Boy e dança.</sub>
 </p>
 
 ## Versão com os dois separados

@@ -70,8 +70,9 @@ namespace JoaoEAna
                 b.X = b.X < 0 && !perto ? b.X : b.X > larguraAntes && !perto ? b.X - larguraAntes + novo.Largura      // quem ainda está chegando continua lá fora
                     : perto ? centro + (b.X - m) * z : Limitar(levar(b.X), 30 * escala, novo.Largura - 30 * escala);
             foreach (var p in Particulas) p.X = levar(p.X);
+            if (Cao.X >= 0 && Cao.X <= larguraAntes) Cao.X = Limitar(levar(Cao.X), 30 * escala, novo.Largura - 30 * escala);      // se o monitor dele saiu, corre até os dois
             Par.X = Limitar(levar(Par.X), 60 * escala, novo.Largura - 60 * escala); meio = perto ? centro : levar(meio);
-            Mundo = novo; Escala = escala; foreach (var b in new[] { Ele, Ela, Par }) { b.Onde = null; b.Degrau = 0; }
+            Mundo = novo; Escala = escala; foreach (var b in new[] { Ele, Ela, Par, Cao }) { b.Onde = null; b.Degrau = 0; }
             if (sairam.Count == 0 && (!recomeca || naMao)) return;
             if (sairam.Contains(Par)) { Soltar(); sairam = new List<Boneco> { Ele, Ela }; }
             double fora = 50 * Escala;

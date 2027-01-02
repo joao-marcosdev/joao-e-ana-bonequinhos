@@ -46,14 +46,17 @@ namespace JoaoEAna
         }
 
         /// <summary>Redesenha a janela inteira e a coloca em "onde".</summary>
-        public void Mostrar(Point onde, Size tamanho, Action<Graphics> desenhar)
+        public void Mostrar(Point onde, Size tamanho, Action<Graphics> desenhar, string retrato = null)
         {
+            bool igual = g != null && !sumiu && retrato != null && retrato == ultimo && tamanho == tam; ultimo = retrato;
+            if (igual && onde == lugar) return;      // nada mudou: não gasta nada
+            lugar = onde; if (igual) { Win.Mover(Handle, onde); return; }
             Preparar(tamanho);
             g.Clear(Color.Transparent);
             desenhar(g); g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
             sumiu = false; Enviar(onde, 255);
         }
-        bool sumiu = true;
+        bool sumiu = true; string ultimo; Point lugar;
         public void Sumir() { if (g == null || sumiu) return; sumiu = true; Enviar(new Point(-4000, -4000), 0); }
         void Enviar(Point onde, byte opacidade)
         {
@@ -103,6 +106,7 @@ namespace JoaoEAna
         [DllImport("user32.dll")] static extern bool IsZoomed(IntPtr h);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, System.Text.StringBuilder s, int max);
 
+        public static void Mover(IntPtr h, Point onde) { SetWindowPos(h, IntPtr.Zero, onde.X, onde.Y, 0, 0, 0x0001 | 0x0004 | 0x0010); }
         /// <summary>Sempre na frente, ou atrás de todas as janelas (só na área de trabalho).</summary>
         public static void Camada(IntPtr h, bool naFrente) { SetWindowPos(h, naFrente ? NaFrente : Embaixo, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
 

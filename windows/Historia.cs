@@ -12,6 +12,7 @@ namespace JoaoEAna
         public double X, Y, Vx, Vy, Andou, T, FalaT;       // X = posição no corredor de monitores; Y = altura acima do chão
         public Tela Onde; public double Degrau;            // monitor em que está; quanto falta subir quando o do lado tem o chão mais alto
         public int Dir = 1, Quadro, Sabor, Plano;          // Plano: na roda, -1 = passa por trás
+        public bool ComBola;                               // o Gucci com a bolinha na boca
         public bool NaMao;                                 // sendo arrastado pelo mouse
     }
     class Particula { public string Nome; public double X, Y, V, T, Fase, Zoom = 1, Dura = 1.8; public bool NaTela; public Boneco De; }      // De = quem soltou
@@ -27,7 +28,7 @@ namespace JoaoEAna
         public readonly Boneco Ele = new Boneco { Nome = "ele" }, Ela = new Boneco { Nome = "ela", T = 1.7 }, Par = new Boneco { Nome = "par" };
         public readonly List<Particula> Particulas = new List<Particula>();
         public bool Juntos { get; private set; }    // true = os dois são desenhados como um desenho só
-        public const int LarguraBase = 340, AlturaBase = 270, Margem = 8;      // tamanho de cada janelinha, antes da escala
+        public const int LarguraBase = 340, AlturaBase = 270, LarguraCao = 170, AlturaCao = 185, Margem = 8;      // tamanho de cada janelinha, antes da escala
         public Mundo Mundo = Mundo.Simples(1920); public double Escala = 1;
         public double Largura { get { return Mundo.Largura; } set { Mundo = Mundo.Simples(value); } }
         public bool MostrarNicks = true;
@@ -42,22 +43,28 @@ namespace JoaoEAna
         public void Comecar()
         {
             Ele.X = -50 * Escala; Ela.X = Largura + 50 * Escala; Ele.Y = Ela.Y = 0;
-            Recomecar(Roteiro(null, true));
+            Recomecar(Roteiro(null, true)); ComecarCao();
         }
         void Recomecar(IEnumerator cena) { pilha.Clear(); pilha.Push(cena); }
         /// <summary>A cena foi interrompida ou acabou: nada dela pode sobrar.</summary>
-        void Limpar() { rindo = 0; foreach (var b in new[] { Ele, Ela }) { b.Anim = "parado"; b.Fala = null; b.Plano = 0; } }
+        void Limpar() { rindo = 0; Cao.ComBola = false; if (bola != null) Particulas.Remove(bola); if (caoNaCena) VoltarAoNormal(); foreach (var b in new[] { Ele, Ela }) { b.Anim = "parado"; b.Fala = null; b.Plano = 0; } }
 
         /// <summary>O menu pede uma cena: eles param o que estão fazendo, se encontram e fazem.</summary>
         public void Pedir(string nome)
         {
             if (!cenas.ContainsKey(nome) || Ele.NaMao || Ela.NaMao || Par.NaMao) return;
+            if (CenasDoGucci.Contains(nome) && !ComGucci) return;
             Limpar(); Soltar(); Recomecar(Roteiro(nome, false));
         }
         /// <summary>Clicaram neles: corações e um beijo.</summary>
-        public void Carinho(Boneco quem) { Festa(quem, 6); Pedir("beijo"); }
+        public void Carinho(Boneco quem) { if (quem == Cao) { CarinhoNoCao(); return; } Festa(quem, 6); Pedir("beijo"); }
         public Boneco Pegar(Boneco quem)
         {
+            if (quem == Cao)                         // só ele sai do chão: o casal continua, a não ser que a cena seja com ele
+            {
+                if (caoNaCena) { Limpar(); Soltar(); Recomecar(Roteiro(null, false)); }
+                Cao.NaMao = true; Cao.Vx = Cao.Vy = 0; Cao.Fala = null; return Cao;
+            }
             pilha.Clear(); Limpar();
             if (quem == Par && !Juntos) quem = Ele;
             if (quem != Par && Juntos) quem = Par;
@@ -70,6 +77,7 @@ namespace JoaoEAna
         {
             quem.NaMao = false; quem.Vx = Limitar(vx, -900, 900); quem.Vy = Limitar(vy, -900, 900);
             if (quem.Vy == 0) quem.Vy = -1;
+            if (quem == Cao) { pilhaCao.Clear(); pilhaCao.Push(VidaDoCao()); pilhaCao.Push(Sentado(.8, 3)); return; }
             Recomecar(DepoisDeCair(quem));
         }
         IEnumerator DepoisDeCair(Boneco quem)
@@ -103,14 +111,15 @@ namespace JoaoEAna
         public void Avancar(double segundos)
         {
             dt = Math.Min(.06, segundos); semCarinho += dt;
-            Passo();
+            Passo(pilha);
             foreach (var b in Juntos ? new[] { Par } : new[] { Ele, Ela }) { if (!b.NaMao) Cair(b); TrocarDeTela(b); }
+            AvancarCao();
             foreach (var b in new[] { Ele, Ela, Par }) { b.T += dt; if (b.Fala != null && (b.FalaT -= dt) <= 0) b.Fala = null; }
             SoltarCoracoes();
             foreach (var p in Particulas) { p.T += dt; p.Y += p.V * dt; }
             Particulas.RemoveAll(p => p.T >= p.Dura);
         }
-        void Passo()
+        void Passo(Stack<IEnumerator> pilha)
         {
             while (pilha.Count > 0)
             {
@@ -260,6 +269,7 @@ namespace JoaoEAna
         /// <summary>Qual desenho, e qual quadro dele.</summary>
         public void Pose(Boneco b, out string nome, out int q)
         {
+            if (b == Cao) { nome = "gucci-" + (b.NaMao || b.Y > 30 * Escala && b.Anim != "feliz" ? "corre" : b.Anim); q = nome == "gucci-corre" ? (b.NaMao ? (int)(b.T / .1) : (int)(b.Andou / 13)) : nome == "gucci-anda" ? (int)(b.Andou / 7) : b.Quadro; return; }
             if (b == Par) { nome = b.Anim; q = b.Anim == "maos" ? (int)(b.Andou / 6.2) : b.Anim == "frente" ? (b.T % 3 > 2.8 ? 1 : 0) : b.Anim == "costas" ? 0 : b.Quadro; return; }
             nome = b.Nome + "-" + b.Anim; q = b.Quadro;
             if (b.NaMao || b.Y > 30 * Escala) { nome = b.Nome + "-corre"; q = b.NaMao ? (int)(b.T / .12) : 2; }
@@ -270,23 +280,23 @@ namespace JoaoEAna
         /// <summary>Desenha quem está nessa janela. (ox, chao) = onde ficam X = 0 e o chão dentro dessa imagem.</summary>
         public void Desenhar(Graphics g, double ox, double chao, params Boneco[] quem)
         {
-            double e = Escala; string nome; int q; double cx = quem.Average(b => b.X), cy = quem[0].Y;
-            foreach (var b in quem)
+            double e = Escala; string nome; int q; double cx = quem.Average(b => b.X), cy = quem[0].Y; bool cao = quem[0] == Cao;
+            if (cao) DesenharCao(g, ox, chao); else foreach (var b in quem)
             {
                 Pose(b, out nome, out q); Desenhos.Desenhar(g, nome, q, b.X + ox, chao - b.Y, b.Dir, e);
                 if (Desenhos.Existe(nome + "-sabor")) Desenhos.Desenhar(g, nome + "-sabor", q * Sabores + b.Sabor, b.X + ox, chao - b.Y, b.Dir, e);      // a lata de Monster do sabor sorteado
             }
             bool falando = Ele.Fala != null || Ela.Fala != null;
-            if (MostrarNicks && !falando && !Rodando) foreach (var b in quem) DesenharNicks(g, b, ox, chao);      // a plaquinha não tapa a fala
+            if (MostrarNicks && !falando && !Rodando && !cao) foreach (var b in quem) DesenharNicks(g, b, ox, chao);      // a plaquinha não tapa a fala
             foreach (var p in Particulas)
-                if (Juntos || quem.Length > 1 || Dono(p) == quem[0])
+                if (p != bola && (p.De == Cao ? cao : !cao && (Juntos || quem.Length > 1 || Dono(p) == quem[0])))
                 {
                     double x = p.X + ox, y = chao - p.Y, f = p.T / p.Dura, balanco = Math.Sin(p.Fase + p.T * 3) * 7 * e;
-                    double borda = Math.Min(Math.Min(LarguraBase / 2 - 12 - Math.Abs(p.X + balanco - cx) / e, AlturaBase - Margem - 18 - (p.Y - cy) / e), (p.Y - cy) / e + Margem);      // quanto falta para a beirada da janela
+                    double borda = Math.Min(Math.Min((cao ? LarguraCao : LarguraBase) / 2 - 12 - Math.Abs(p.X + balanco - cx) / e, (cao ? AlturaCao : AlturaBase) - Margem - 18 - (p.Y - cy) / e), (p.Y - cy) / e + Margem);      // quanto falta para a beirada da janela
                     if (p.NaTela) Desenhos.Desenhar(g, p.Nome, 0, x + 30 * e * f, y + 22 * e * f, 1, e * (.6 + 4.2 * f * f), Math.Min(1, (1 - f) * 3.5));      // o beijo que vem na direção da tela
                     else Desenhos.Desenhar(g, p.Nome, 0, x + balanco, y, 1, e * p.Zoom * Math.Min(1, .3 + p.T * 4), Math.Min(1, (p.Dura - p.T) * 1.6) * Limitar(borda / 20, 0, 1));      // perto da beirada, some aos poucos em vez de aparecer cortado
                 }
-            if (!Juntos) foreach (var b in quem) if (b.Fala != null) { Pose(b, out nome, out q); Desenhos.Balao(g, b.Fala, b.X + ox, chao - b.Y - (Desenhos.Altura(nome) + 2) * e, e, ox + Mundo.Em(b.X).Ini, ox + Mundo.Em(b.X).Fim); }
+            if (!Juntos || cao) foreach (var b in quem) if (b.Fala != null) { Pose(b, out nome, out q); Desenhos.Balao(g, b.Fala, b.X + ox, chao - b.Y - (Desenhos.Altura(nome) + 2) * e, e, ox + Mundo.Em(b.X).Ini, ox + Mundo.Em(b.X).Fim); }
         }
         /// <summary>Em qual das duas janelas a partícula aparece: na de quem soltou ou, se eles se afastaram, na mais perto.</summary>
         Boneco Dono(Particula p) { if (p.De == Ele || p.De == Ela) return p.De; double a = Math.Abs(p.X - Ele.X); return a > 110 * Escala && Math.Abs(p.X - Ela.X) < a ? Ela : Ele; }

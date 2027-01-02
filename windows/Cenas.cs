@@ -17,6 +17,7 @@ namespace JoaoEAna
                 { "Beijo na tela e ciúme", "beijinho" }, { "Fazer caretas", "palhacada" }, { "Correr atrás dela", "corrida" }, { "Dar uma voltinha", "passeio" } }),
             new KeyValuePair<string, string[,]>("Comer e dormir", new[,] { { "Comer pizza", "pizza" }, { "Comer hambúrguer", "hamburguer" }, { "João entregar chocolate", "chocolate" }, { "João entregar coca", "coca" }, { "João tomar Monster", "monster" },
                 { "Ana oferecer Monster", "oferta" }, { "Sentar juntos", "sentar" }, { "Dormir sentados", "dormir" }, { "Foto do João dormindo", "soneca" } }),
+            new KeyValuePair<string, string[,]>("Gucci", new[,] { { "Chamar o Gucci", "gucci" }, { "Jogar a bolinha", "bolinha" }, { "Foto com o Gucci", "fotogucci" } }),
         };
         public static readonly string[] Apelidos = { "princesa", "neném", "meu amor", "churrinhos", "minha artesã" };
         const double CadaCarinho = 300;             // de quantos em quantos segundos ele se declara sozinho
@@ -25,7 +26,7 @@ namespace JoaoEAna
         static readonly Dictionary<string, double> distancia = new Dictionary<string, double>
         {
             ["fala"] = 84, ["nerd"] = 88, ["beijinho"] = 88, ["gameboy"] = 92, ["soneca"] = 124, ["maquiagem"] = 88, ["selfie"] = 92, ["musica"] = 84, ["chocolate"] = 92, ["coca"] = 92,
-            ["monster"] = 92, ["oferta"] = 92, ["roda"] = 46, ["dormir"] = 66, ["pizza"] = 84, ["hamburguer"] = 84, ["raiva"] = 90,
+            ["monster"] = 92, ["oferta"] = 92, ["roda"] = 46, ["dormir"] = 66, ["pizza"] = 84, ["hamburguer"] = 84, ["raiva"] = 90, ["gucci"] = 124, ["bolinha"] = 84, ["fotogucci"] = 132,
         };
         readonly Dictionary<string, Func<IEnumerator>> cenas;
         List<string> vistas = new List<string>(); string apelido; double semCarinho = CadaCarinho;
@@ -40,6 +41,7 @@ namespace JoaoEAna
                 ["fala"] = Fala, ["nerd"] = Nerd, ["beijinho"] = Beijinho, ["gameboy"] = GameBoy, ["soneca"] = Soneca, ["maquiagem"] = Maquiagem, ["selfie"] = Selfie, ["musica"] = Musica,
                 ["chocolate"] = Chocolate, ["coca"] = Coca, ["monster"] = Monster, ["oferta"] = Oferta, ["roda"] = Roda, ["dormir"] = Dormir,
                 ["pizza"] = () => Lanche("bora comer\numa pizza?", "pizza", "pizza"), ["hamburguer"] = () => Lanche("bora comer um\nhambúrguer?", "comer", "hamburguer"), ["raiva"] = Raiva,
+                ["gucci"] = ChamarGucci, ["bolinha"] = Bolinha, ["fotogucci"] = FotoDoGucci,
             };
         }
         public IEnumerable<string> Cenas { get { return cenas.Keys; } }
@@ -53,7 +55,7 @@ namespace JoaoEAna
             while (true)
             {
                 if (semCarinho >= CadaCarinho) yield return Apresentar("fala");      // a declaração tem hora certa, fora do sorteio
-                var faltam = cenas.Keys.Where(c => c != "passeio" && c != "fala" && !vistas.Contains(c)).ToList();
+                var faltam = cenas.Keys.Where(c => c != "passeio" && c != "fala" && !vistas.Contains(c) && (ComGucci || !CenasDoGucci.Contains(c))).ToList();
                 if (faltam.Count == 0) { vistas = vistas.Skip(vistas.Count - 3).ToList(); continue; }      // viu todas: recomeça, sem repetir as últimas
                 yield return Apresentar(faltam[sorte.Next(faltam.Count)]);
                 if (sorte.Next(4) == 0) yield return Apresentar("passeio");
