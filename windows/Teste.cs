@@ -95,7 +95,7 @@ namespace JoaoEAna
         static void Simular(double escala, int largura, List<string> todas, StringWriter saida, Action<bool, string> confere)
         {
             var h = new Historia(7) { Largura = largura, Escala = escala }; h.Comecar(); Desenhos.Esquecer();
-            var vistas = new HashSet<string>(); double t = 0, declarou = -999; int vezes = 0; var sorte = new Random(3); Boneco mao = null; string antes = ""; int parado = 0; string fotoAntes = ""; bool pediu = false; var caoFez = new HashSet<string>(); int caoMal = 0, bolaPresa = 0;
+            var vistas = new HashSet<string>(); double t = 0, declarou = -999; int vezes = 0; var sorte = new Random(3); Boneco mao = null; string antes = ""; int parado = 0; string fotoAntes = ""; bool pediu = false; var caoFez = new HashSet<string>(); int bolaPresa = 0; var caoMal = new int[4];
             using (var b = new Bitmap((int)(340 * escala), (int)(270 * escala), PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(b))
             {
                 Desenhos.Nitido(g);
@@ -114,16 +114,16 @@ namespace JoaoEAna
                         if (q.Fala != null) confere(Desenhos.TemLetras(q.Fala), "letra faltando em " + q.Fala);
                         foto += nome + n + (int)q.X + q.Fala;
                     }
-                    Gucci(h, largura, onde, caoFez, ref caoMal, confere); bolaPresa = h.Bola != null ? bolaPresa + 1 : 0; confere(bolaPresa < 400, "bolinha esquecida" + onde);
+                    Caes(h, largura, onde, caoFez, caoMal, confere); bolaPresa = h.Bola != null ? bolaPresa + 1 : 0; confere(bolaPresa < 400, "bolinha esquecida" + onde);
                     confere(h.Ele.Fala == null || h.Ela.Fala == null, "dois balões" + onde); confere(h.Particulas.Count < 80, "partículas demais" + onde);
                     parado = foto == fotoAntes && mao == null ? parado + 1 : 0; fotoAntes = foto; confere(parado < 900, "travou" + onde);
                     if (i > 20000)                   // segunda metade: o usuário mexe bastante
                     {
-                        if (mao == null && sorte.Next(300) == 0) mao = h.Pegar(sorte.Next(3) == 0 ? h.Cao : h.Juntos ? h.Par : sorte.Next(2) == 0 ? h.Ele : h.Ela);
+                        if (mao == null && sorte.Next(300) == 0) mao = h.Pegar(sorte.Next(3) == 0 ? h.Caes[sorte.Next(2)] : h.Juntos ? h.Par : sorte.Next(2) == 0 ? h.Ele : h.Ela);
                         else if (mao != null) { mao.X = Math.Max(0, Math.Min(largura, mao.X + sorte.Next(-30, 31))); mao.Y = Math.Max(0, mao.Y + sorte.Next(-20, 31)); if (sorte.Next(20) == 0) { h.Largar(mao, sorte.Next(-2000, 2000), sorte.Next(-2000, 2000)); mao = null; } }
                         if (sorte.Next(500) == 0) { var c = todas[sorte.Next(todas.Count)]; h.Pedir(c); pediu = c == "fala" && mao == null; }
                     }
-                    if (i % 9 == 0) using (var bc = new Bitmap((int)(Historia.LarguraCao * escala), (int)(Historia.AlturaCao * escala), PixelFormat.Format32bppPArgb)) using (var gc = Graphics.FromImage(bc)) { Desenhos.Nitido(gc); h.Desenhar(gc, bc.Width / 2 - h.Cao.X, bc.Height - 8 * escala + h.Cao.Y, h.Cao); if (escala == 1 && i % 36 == 0) confere(!Encosta(bc), "Gucci cortado na janela" + onde); }
+                    if (i % 9 == 0) foreach (var d in h.Caes) using (var bc = new Bitmap((int)(Historia.LarguraCao * escala), (int)(Historia.AlturaCao * escala), PixelFormat.Format32bppPArgb)) using (var gc = Graphics.FromImage(bc)) { Desenhos.Nitido(gc); h.Desenhar(gc, bc.Width / 2 - d.X, bc.Height - 8 * escala + d.Y, d); if (escala == 1 && i % 36 == 0) confere(!Encosta(bc), d.Placa + " cortado na janela" + onde); }
                     if (i % 9 == 0) foreach (var c in h.Juntos ? new[] { h.Par } : new[] { h.Ele, h.Ela })
                     {
                         double cx = h.Rodando ? (h.Ele.X + h.Ela.X) / 2 : c.X; g.Clear(Color.Transparent);      // igual à janela de verdade
@@ -132,17 +132,27 @@ namespace JoaoEAna
                     }
                 }
             }
-            confere(caoFez.Count >= 6, "o Gucci só fez " + string.Join(", ", caoFez)); foreach (var c in todas) confere(vistas.Contains(c), "nunca fez " + c);
+            confere(caoFez.Count >= 12, "os cachorros só fizeram " + string.Join(", ", caoFez)); foreach (var c in todas) confere(vistas.Contains(c), "nunca fez " + c);
             saida.WriteLine("escala " + escala + " largura " + largura + ": " + vistas.Count + " cenas em " + (int)(t / 60) + " min; declarações " + vezes);
         }
-        /// <summary>O Gucci: sempre com desenho, na tela, e sem ficar parado em cima dos dois.</summary>
-        static void Gucci(Historia h, double largura, string onde, HashSet<string> fez, ref int mal, Action<bool, string> confere)
+        /// <summary>Os cachorros: sempre com desenho, na tela, e sem ficar parados em cima do casal ou um do outro.</summary>
+        static void Caes(Historia h, double largura, string onde, HashSet<string> fez, int[] mal, Action<bool, string> confere)
         {
-            string nome; int q; h.Pose(h.Cao, out nome, out q); fez.Add(nome); confere(Desenhos.Existe(nome) && q >= 0, "Gucci sem desenho " + nome); if (!nome.EndsWith("anda") && !nome.EndsWith("corre")) confere(q < Desenhos.Quantos(nome), "Gucci: quadro " + q + " de " + nome);
-            confere(!double.IsNaN(h.Cao.X) && h.Cao.Y >= 0 && h.Cao.X <= largura + 1 && h.Cao.X > -230, "Gucci fora da tela" + onde + " x=" + (int)h.Cao.X);
-            bool cena = h.CenaAtual == "gucci" || h.CenaAtual == "bolinha" || h.CenaAtual == "fotogucci"; double d = h.Juntos ? Math.Abs(h.Par.X - h.Cao.X) : Math.Min(Math.Abs(h.Ele.X - h.Cao.X), Math.Abs(h.Ela.X - h.Cao.X));
-            mal = !cena && !h.Cao.NaMao && h.Cao.Y <= 0 && d < 40 * h.Escala ? mal + 1 : 0; confere(mal < 130, "Gucci parado em cima dos dois" + onde);
-            if (h.Cao.Fala != null) confere(Desenhos.TemLetras(h.Cao.Fala), "letra faltando no latido");
+            bool cena = new[] { "gucci", "thor", "bolinha", "pegapega", "fotocaes" }.Contains(h.CenaAtual);
+            for (int k = 0; k < 2; k++)
+            {
+                var c = h.Caes[k]; if (!c.Ligado) { confere(!c.NaCena, c.Placa + " escondido em cena" + onde); mal[k] = 0; continue; }
+                string nome; int q; h.Pose(c, out nome, out q); fez.Add(nome); confere(Desenhos.Existe(nome) && q >= 0, c.Placa + " sem desenho " + nome); if (!nome.EndsWith("anda") && !nome.EndsWith("corre")) confere(q < Desenhos.Quantos(nome), c.Placa + ": quadro " + q + " de " + nome);
+                confere(!double.IsNaN(c.X) && c.Y >= 0 && c.X <= largura + 230 && c.X > -230, c.Placa + " fora da tela" + onde + " x=" + (int)c.X);
+                double d = h.Juntos ? Math.Abs(h.Par.X - c.X) : Math.Min(Math.Abs(h.Ele.X - c.X), Math.Abs(h.Ela.X - c.X));
+                mal[k] = !cena && !c.Ocupado && d < 40 * h.Escala ? mal[k] + 1 : 0; confere(mal[k] < 130, c.Placa + " parado em cima dos dois" + onde + " cão " + (int)c.X + " outro " + (int)h.Caes[1 - k].X + " ele " + (int)h.Ele.X + " ela " + (int)h.Ela.X + " escala " + h.Escala + " monitor " + (int)h.Mundo.Em(c.X).Ini + " a " + (int)h.Mundo.Em(c.X).Fim);
+                confere(Desenhos.TemLetras(c.Placa + c.Fala), "letra faltando em " + c.Placa + " " + c.Fala);
+            }
+            Cachorro a = h.Gucci, b = h.Thor;
+            mal[2] = a.Ligado && b.Ligado && !a.Ocupado && !b.Ocupado && !cena && Math.Abs(a.X - b.X) < 40 * h.Escala ? mal[2] + 1 : 0; confere(mal[2] < 130, "um cachorro em cima do outro" + onde + " gucci " + (int)a.X + " thor " + (int)b.X + " ele " + (int)h.Ele.X + " ela " + (int)h.Ela.X + (h.Juntos ? " par " + (int)h.Par.X : "") + " escala " + h.Escala + " monitor " + (int)h.Mundo.Em(a.X).Ini + " a " + (int)h.Mundo.Em(a.X).Fim);
+            mal[3] = h.CenaAtual == "pegapega" && a.Anim == "corre" && b.Anim == "corre" && a.Dir == b.Dir && Math.Abs(a.X - b.X) < 28 * h.Escala ? mal[3] + 1 : 0;      // o normal é 60; dobrar o tamanho no meio da corrida deixa uns 30
+            confere(mal[3] < 25, "pega-pega grudado" + onde);
+            confere(a.Fala == null || b.Fala == null, "dois latidos ao mesmo tempo" + onde);
         }
         static int Pintados(Historia h, Boneco b)      // pontos pintados na janela dele ou dela, com escala 1
         {
@@ -198,21 +208,21 @@ namespace JoaoEAna
             var passo = System.Diagnostics.Stopwatch.StartNew(); int rodadas = 0, quadros = 0;
             for (int sem = semente * 1000; passo.Elapsed.TotalSeconds < 40; sem++, rodadas++)
             {
-                var s = new Random(sem); int larg = 1920; double esc = 1; var h = new Historia(sem) { Largura = larg, Escala = esc }; h.Comecar(); Boneco mao = null; int juntosAMais = 0, foraDemais = 0, caoMal = 0, bolaPresa = 0; var caoFez = new HashSet<string>(); bool eleEntrou = false, elaEntrou = false;
+                var s = new Random(sem); int larg = 1920; double esc = 1; var h = new Historia(sem) { Largura = larg, Escala = esc }; h.Comecar(); Boneco mao = null; int juntosAMais = 0, foraDemais = 0, bolaPresa = 0; var caoMal = new int[4]; var caoFez = new HashSet<string>(); bool eleEntrou = false, elaEntrou = false;
                 using (var im = new Bitmap(340 * 4, 270 * 4, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(im))
                 for (int i = 0; i < 12000; i++, quadros++)
                 {
                     var mundoAntes = h.Mundo; h.Avancar(s.Next(60) == 0 ? .5 : s.Next(10, 60) / 1000.0); string onde = " em " + h.CenaAtual + " (semente " + sem + ", quadro " + i + ")";
-                    if (mao == null && s.Next(260) == 0) mao = h.Pegar(new[] { h.Ele, h.Ela, h.Par, h.Cao }[s.Next(4)]);
+                    if (mao == null && s.Next(260) == 0) mao = h.Pegar(new[] { h.Ele, h.Ela, h.Par, h.Gucci, h.Thor }[s.Next(5)]);
                     else if (mao != null) { mao.X = Math.Max(0, Math.Min(h.Largura, mao.X + s.Next(-60, 61))); mao.Y = Math.Max(0, mao.Y + s.Next(-60, 71)); if (s.Next(25) == 0) { h.Largar(mao, s.Next(-3000, 3000), s.Next(-3000, 3000)); mao = null; } }
                     if (s.Next(400) == 0) h.Pedir(todas[s.Next(todas.Count)]);
-                    if (s.Next(300) == 0) h.Carinho(new[] { h.Ele, h.Ela, h.Par, h.Cao }[s.Next(4)]); if (s.Next(900) == 0) { if (mao == h.Cao) mao = null; h.MostrarGucci(!h.ComGucci); }
+                    if (s.Next(300) == 0) h.Carinho(new[] { h.Ele, h.Ela, h.Par, h.Gucci, h.Thor }[s.Next(5)]); if (s.Next(900) == 0) { var d = h.Caes[s.Next(2)]; if (mao == d) mao = null; h.Mostrar(d, !d.Ligado); }
                     if (s.Next(350) == 0) { larg = new[] { 1920, 1366, 2560, 1280 }[s.Next(4)]; h.Redimensionar(larg, esc); }
                     if (s.Next(350) == 0) { var mesas = Mesas(); var lista = Mundo.Numerar(mesas.ElementAt(s.Next(mesas.Count)).Value()); var podem = Mundo.Escolher(lista, s.Next(lista.Count + 1)); foreach (var v in h.Mundo.Telas) v.Cheia = s.Next(3) == 0; h.MudarMundo(new Mundo(podem), esc); larg = (int)h.Largura; }
                     if (s.Next(350) == 0) { esc = new[] { 1, 1.5, 2 }[s.Next(3)]; if (s.Next(2) == 0) h.Redimensionar(larg, esc); else h.MudarMundo(h.Mundo, esc); }
                     if (h.Mundo != mundoAntes) eleEntrou = elaEntrou = false;      // podem estar vindo andando do monitor que saiu
                     foraDemais = mao == null && !h.Juntos && (!eleEntrou || !elaEntrou) ? foraDemais + 1 : 0; confere(foraDemais < 1500, "ficou do lado de fora" + onde);
-                    if (h.ComGucci) Gucci(h, h.Largura, onde, caoFez, ref caoMal, confere); bolaPresa = h.Bola != null ? bolaPresa + 1 : 0; confere(bolaPresa < 600, "bolinha esquecida" + onde);
+                    Caes(h, h.Largura, onde, caoFez, caoMal, confere); bolaPresa = h.Bola != null ? bolaPresa + 1 : 0; confere(bolaPresa < 600, "bolinha esquecida" + onde);
                     bool chao = mao == null && h.Ele.Y <= 0 && h.Ela.Y <= 0 && !h.Juntos && !h.Rodando;
                     bool parados = !new[] { "parado", "anda", "corre", "roda" }.Any(a => h.Ele.Anim == a || h.Ela.Anim == a);
                     juntosAMais = chao && parados && Math.Abs(h.Ele.X - h.Ela.X) < 40 * esc ? juntosAMais + 1 : 0; confere(juntosAMais < 10, "um em cima do outro em " + h.CenaAtual);
@@ -225,7 +235,7 @@ namespace JoaoEAna
                         string nome; int n; h.Pose(q, out nome, out n); confere(Desenhos.Existe(nome) && n >= 0, "desenho " + nome + onde);
                     }
                     confere(h.Ele.Fala == null || h.Ela.Fala == null, "dois balões" + onde); confere(h.Particulas.Count < 120, "partículas demais" + onde);
-                    if (i % 15 == 0) { Desenhos.Nitido(g); h.Desenhar(g, 170 * esc - h.Cao.X, 262 * esc, h.Cao); foreach (var q in h.Juntos ? new[] { h.Par } : new[] { h.Ele, h.Ela }) h.Desenhar(g, 170 * esc - q.X, 262 * esc + q.Y, h.Rodando ? new[] { h.Ele, h.Ela } : new[] { q }); }
+                    if (i % 15 == 0) { Desenhos.Nitido(g); foreach (var d in h.Caes) h.Desenhar(g, 170 * esc - d.X, 262 * esc, d); foreach (var q in h.Juntos ? new[] { h.Par } : new[] { h.Ele, h.Ela }) h.Desenhar(g, 170 * esc - q.X, 262 * esc + q.Y, h.Rodando ? new[] { h.Ele, h.Ela } : new[] { q }); }
                 }
             }
             saida.WriteLine("bagunça " + semente + ": " + rodadas + " usos, " + quadros + " quadros");
@@ -234,7 +244,7 @@ namespace JoaoEAna
         /// <summary>Uma imagem com três momentos de cada cena.</summary>
         static void Folha(List<string> todas, string pasta)
         {
-            const int L = 340, A = 215; var h = new Historia(5) { Largura = 900, Escala = 1 }; h.Comecar(); Desenhos.Esquecer();
+            const int L = 340, A = 215; var h = new Historia(5) { Largura = 1920, Escala = 1 }; h.Comecar(); Desenhos.Esquecer();
             using (var folha = new Bitmap(L * 6, A * ((todas.Count + 1) / 2))) using (var g = Graphics.FromImage(folha)) using (var fonte = new Font("Arial", 9))
             {
                 Desenhos.Nitido(g); g.Clear(Color.FromArgb(70, 110, 150)); int n = 0;
@@ -246,7 +256,7 @@ namespace JoaoEAna
                     {
                         for (int i = 0; i < (f == 0 ? 75 : 105); i++) h.Avancar(.031);
                         int x = (n % 2 * 3 + f) * L, chao = n / 2 * A + A - 4; g.SetClip(new Rectangle(x, chao - A + 4, L, A)); double ox = x + L / 2 - (h.Juntos ? h.Par.X : (h.Ele.X + h.Ela.X) / 2);
-                        if (h.Juntos) h.Desenhar(g, ox, chao, h.Par); else { h.Desenhar(g, ox, chao, h.Ela); h.Desenhar(g, ox, chao, h.Ele); } h.Desenhar(g, ox, chao, h.Cao); if (h.Bola != null) Desenhos.Desenhar(g, "bola", 0, h.Bola.X + ox, chao - h.Bola.Y, 1, 1);
+                        if (h.Juntos) h.Desenhar(g, ox, chao, h.Par); else { h.Desenhar(g, ox, chao, h.Ela); h.Desenhar(g, ox, chao, h.Ele); } h.Desenhar(g, ox, chao, h.Thor); h.Desenhar(g, ox, chao, h.Gucci); if (h.Bola != null) Desenhos.Desenhar(g, "bola", 0, h.Bola.X + ox, chao - h.Bola.Y, 1, 1);
                         if (f == 0) g.DrawString(cena, fonte, Brushes.White, x + 4, chao - A + 6);
                     }
                     n++;

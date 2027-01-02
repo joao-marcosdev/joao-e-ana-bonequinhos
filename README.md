@@ -25,7 +25,7 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 ## O que o casal faz
 
 - 28 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
-- No programa do casal, o Gucci, cachorro da Ana, segue os dois, reage ao que eles fazem e tem mais 3 cenas: chamar, bolinha e foto
+- No programa do casal, os cachorros Gucci, da Ana, e Thor, do João, seguem os dois, reagem ao que eles fazem e têm mais 5 cenas: chamar cada um, bolinha, pega-pega e foto
 - Nas cenas em que um faz algo, o outro reage
 - João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
 - Lembretes de beber água e de comer, na extensão (começam desligados)
@@ -42,8 +42,8 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 </p>
 
 <p align="center">
-  <img src="imagens/gucci.png" alt="Gucci latindo entre os dois, esperando a bolinha, na foto com a Ana, cochilando e dançando"><br>
-  <sub><b>O Gucci.</b> Em cima: ele atende ao chamado, espera a bolinha e sai na foto. Embaixo: cochila, acompanha o Game Boy e dança.</sub>
+  <img src="imagens/gucci-e-thor.png" alt="Thor latindo entre os dois, Thor e Gucci esperando a bolinha, na foto com o casal, cochilando, dançando e pedindo hambúrguer"><br>
+  <sub><b>Gucci e Thor.</b> Em cima: o Thor atende ao chamado, os dois esperam a bolinha e saem na foto. Embaixo: cochilam, dançam e pedem um pedaço do hambúrguer.</sub>
 </p>
 
 ## Versão com os dois separados

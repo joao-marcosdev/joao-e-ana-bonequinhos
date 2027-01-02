@@ -9,9 +9,9 @@ C# com Windows Forms, no .NET Framework 4.6, que já vem no Windows.
 |---|---|
 | `Programa.cs` | Começo do programa, relógio, mouse, menu e configurações |
 | `Historia.cs` | O "diretor": movimento, quedas, corações, balões e desenho |
-| `Gucci.cs` | O cachorro: como ele segue e reage aos dois, e as cenas com ele |
+| `Cachorros.cs` | O Gucci e o Thor: como eles seguem e reagem aos dois, e as cenas com eles |
 | `Mundo.cs` | Os monitores: escolha do menu, passagem de um para o outro e diferença de altura |
-| `Cenas.cs` | As 31 cenas, a ordem em que aparecem e a lista do menu |
+| `Cenas.cs` | As 33 cenas, a ordem em que aparecem e a lista do menu |
 | `Desenhos.cs` | Carrega a folha de desenhos e desenha cada quadro |
 | `Janela.cs` | Janela transparente e as funções do Windows que ela usa |
 | `Teste.cs` | Simulação automática, só na versão de teste |
