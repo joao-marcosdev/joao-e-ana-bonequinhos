@@ -45,10 +45,6 @@ namespace JoaoEAna
 
     abstract partial class Vida
     {
-        public Mundo Mundo = Mundo.Simples(1920); public double Min, Max = 1920; Tela telaAtual;
-        /// <summary>Quanto falta subir quando o monitor ao lado tem o chão mais alto.</summary>
-        public double Degrau;
-
         /// <summary>Os monitores mudaram, ou abriu/fechou algo em tela cheia.</summary>
         public void Medir(Mundo m, double min, double max)
         {
@@ -57,16 +53,6 @@ namespace JoaoEAna
             if (X >= min - 60 * Escala && X <= max + 60 * Escala) return;
             X = X < min ? min : max; telaAtual = null;
             if (!NaMao && CenaAtual != "chegando") Recomecar(Roteiro(null));
-        }
-        void TrocarDeTela()
-        {
-            var agora = Mundo.Em(X); var antes = telaAtual; telaAtual = agora;
-            Degrau = Math.Max(0, Degrau - 700 * Escala * dt);
-            if (antes == null || antes == agora || NaMao || !Mundo.Vizinhas(antes, agora)) return;
-            double desce = agora.Area.Bottom - antes.Area.Bottom;
-            if (desce > 0) { Y += desce; if (Vy == 0) Vy = -1; }              // chão mais baixo: cai
-            else if (Y > 0) Y = Math.Max(.01, Y + desce);
-            else Degrau = -desce;                                          // chão mais alto: sobe
         }
     }
 }

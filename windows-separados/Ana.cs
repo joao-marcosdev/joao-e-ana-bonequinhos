@@ -8,11 +8,12 @@ namespace JoaoEAna
     class Ana : Vida
     {
         public override string Nome { get { return "Ana"; } }
-        public override string[,] Menu { get { return new[,] { { "Fazer maquiagem", "maquiagem" }, { "Ouvir música", "musica" }, { "Beber uma coca", "coca" }, { "Comer chocolate", "chocolate" }, { "Tirar selfies", "selfie" }, { "Passear", "passeio" } }; } }
+        public override string[,] Menu { get { return new[,] { { "Fazer maquiagem", "maquiagem" }, { "Ouvir música", "musica" }, { "Beber uma coca", "coca" }, { "Comer chocolate", "chocolate" }, { "Tirar selfies", "selfie" }, { "Chamar o Gucci", "chamar" }, { "Jogar a bolinha", "bolinha" }, { "Passear", "passeio" } }; } }
 
         public Ana(int? semente = null) : base(semente)
         {
             cenas["maquiagem"] = Maquiagem; cenas["musica"] = Musica; cenas["coca"] = Coca; cenas["chocolate"] = Chocolate; cenas["selfie"] = Selfie;
+            Cao = new Cao(this, sorte, "Gucci", 1, 9, 17);
         }
         // ---------- os dois juntos ----------
         int ultimaVez;
@@ -23,7 +24,7 @@ namespace JoaoEAna
             bool convite = Outro.Vivo && Outro.Vez != 0 && Outro.Vez != ultimaVez && Outro.Passo == 0;
             if (convite && !ComOOutro && !NoAr && CenaAtual != "chegando" && (Outro.Urgente || Disponivel) && Outro.Cena >= 0 && Outro.Cena < CenasJuntos.GetLength(0))
             {
-                var j = Junto(Outro.Cena, Outro.Meio); Recomecar(Depois(j)); ultimaVez = Eu.Vez = Outro.Vez;
+                var j = Junto(Outro.Cena, Outro.Meio); Recomecar(Depois(j)); ultimaVez = Eu.Vez = Outro.Vez; if (Outro.Cena >= PrimeiraComCaes && !Cao.Ligado) TrazerCao();
             }
             base.UmPasso(segundos);
         }
@@ -31,6 +32,9 @@ namespace JoaoEAna
         {
             switch (cena)
             {
+                case "bolinha": yield return BolinhaJuntos(); break;
+                case "pegapega": yield return PegaPega(); break;
+                case "fotocaes": yield return FotoDosCaes(); break;
                 case "musica": yield return Esperar(2); yield return Musica(); Coracoes(4); break;
                 case "chocolate":
                     yield return Esperar(2); Dizer("obrigada\namor!", 2); Coracoes(3); yield return Quadros("chocolate", 0, 2.2); yield return Esperar(3);
@@ -74,6 +78,9 @@ namespace JoaoEAna
                     Dizer("ficou linda!", 2); yield return Feliz(); break;
             }
         }
+        protected override IEnumerator Alegre(int vezes) { return Repetir(vezes * 2, "feliz", 0, .17, 1, .17); }
+        protected override void Jogou() { Anim = "feliz"; Quadro = 0; Dir = 1; }
+        protected override IEnumerator Posar(int i) { if (i == 0) Dizer("xis!", 1.6); return Foto(i); }
         IEnumerator Rir(int vezes) { return Repetir(vezes, "ri", 0, .11, 1, .11, 2, .11, 3, .11); }
         IEnumerator Foto(int pose) { return Quadros("selfie", pose * 2, 1.3, pose * 2 + 1, .12, pose * 2, .1, pose * 2 + 1, .14, pose * 2, .8); }
         void Raivinha() { Soltar("raivinha", Sorteia(34, 46), Sorteia(76, 96)); }

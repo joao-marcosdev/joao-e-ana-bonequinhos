@@ -53,18 +53,27 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
   <sub><b>Joao.exe e Ana.exe abertos juntos.</b> Em cima: dançando, a coca, a pizza e o hambúrguer. Embaixo: rodando de mãos dadas, dormindo encostados, o pedido de perdão e o "eu te amo".</sub>
 </p>
 
+<p align="center">
+  <img src="imagens/separados-caes.png" alt="Thor buscando a bolinha, Thor e Gucci correndo em volta do casal, os quatro na foto e os quatro dormindo"><br>
+  <sub><b>Gucci e Thor nos programas separados.</b> Em cima: a bolinha e o pega-pega. Embaixo: a foto com eles e a soneca.</sub>
+</p>
+
 - **João:** música, beijo para a tela, Game Boy, dormir, Monster em 15 sabores, imitação do emoji nerd e lembretes de beber água e de comer
 - **Ana:** maquiagem, música, coca, chocolate e selfies
 - **Os dois juntos:** música, entrega de chocolate e de coca, rodar de mãos dadas, dormir sentados, pizza, hambúrguer, e briga com pedido de perdão
 - **Reações:** rir do nerd, ciúme do beijo na tela, torcer no Game Boy, fotografar o João dormindo, elogiar a maquiagem, selfies e a Ana oferecendo um Monster
+- **Cachorros:** o Thor vem com o João e o Gucci, com a Ana. Seguem o dono, latem quando você clica e buscam a bolinha; com os dois programas abertos, também brincam de pega-pega e saem na foto
 - Andam por todos os monitores e evitam o que tiver jogo ou vídeo em tela cheia
 
 O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
 
 | Arquivo | Papel |
 |---|---|
-| `Vida.cs` | O que os dois têm em comum: andar, cair, falar e sortear cenas |
+| `Corpo.cs` | O que pessoas e cachorros têm em comum: cair, falar, trocar de monitor e se desenhar |
+| `Vida.cs` | O que o João e a Ana têm em comum: andar e sortear cenas |
 | `Joao.cs`, `Ana.cs` | As cenas de cada um |
+| `Cao.cs` | A vida do cachorro: seguir o dono, reagir e cochilar |
+| `Brincadeiras.cs` | As cenas com os cachorros |
 | `Juntos.cs` | A conversa entre os dois programas, por memória compartilhada (`MemoryMappedFile`), e a sincronia das cenas |
 | `Mundo.cs` | Os monitores, tratados como um corredor só |
 | `Lembretes.cs` | Os horários de água e comida |

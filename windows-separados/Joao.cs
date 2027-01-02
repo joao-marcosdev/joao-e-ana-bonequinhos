@@ -12,7 +12,7 @@ namespace JoaoEAna
         const double CadaCarinho = 300;                       // de quantos em quantos segundos ele se declara sozinho
         public override string Nome { get { return "João"; } }
         public override bool TemLembretes { get { return true; } }
-        public override string[,] Menu { get { return new[,] { { "Dizer \"eu te amo\"", "fala" }, { "Fazer o nerd", "nerd" }, { "Mandar beijo", "beijo" }, { "Ouvir música", "musica" }, { "Jogar Game Boy", "gameboy" }, { "Tomar um Monster", "monster" }, { "Deitar e dormir", "dormir" }, { "Passear", "passeio" } }; } }
+        public override string[,] Menu { get { return new[,] { { "Dizer \"eu te amo\"", "fala" }, { "Fazer o nerd", "nerd" }, { "Mandar beijo", "beijo" }, { "Ouvir música", "musica" }, { "Jogar Game Boy", "gameboy" }, { "Tomar um Monster", "monster" }, { "Deitar e dormir", "dormir" }, { "Chamar o Thor", "chamar" }, { "Jogar a bolinha", "bolinha" }, { "Passear", "passeio" } }; } }
 
         /// <summary>Avisa se ela confirmou o lembrete (true) ou se é para lembrar de novo mais tarde (false).</summary>
         public Action<string, bool> Respondeu = (tipo, sim) => { };
@@ -26,6 +26,7 @@ namespace JoaoEAna
         public Joao(int? semente = null) : base(semente)
         {
             cenas["musica"] = Musica; cenas["beijo"] = Beijo; cenas["gameboy"] = GameBoy; cenas["dormir"] = Dormir; cenas["nerd"] = Nerd; cenas["fala"] = Fala; cenas["monster"] = Monster;
+            Cao = new Cao(this, sorte, "Thor", -1, 12, 22);
         }
         protected override IEnumerator Oi() { return Fala(); }
         public override void Pedir(string nome)
@@ -65,7 +66,7 @@ namespace JoaoEAna
         /// <summary>Convida a Ana e espera ela aceitar. Ele vai até o monitor onde ela está.</summary>
         IEnumerator Convidar(int cena, bool urgente)
         {
-            var dela = Mundo.Em(Outro.X); double k = Math.Max(Escala, Outro.Escala), folga = 130 * k, meio = Mundo.Em(X) == dela ? (X + Outro.X) / 2 : Outro.X;
+            var dela = Mundo.Em(Outro.X); double k = Math.Max(Escala, Outro.Escala), folga = Math.Min((cena == 16 || cena == 17 ? 300 : 165) * k, dela.Area.Width / 2.0), meio = Mundo.Em(X) == dela ? (X + Outro.X) / 2 : Outro.X;
             meio = Limitar(meio, dela.Ini + folga, dela.Fim - folga); proximoEncontro = Sorteia(35, 70);
             if (dela.Ini < Min || dela.Fim > Max) yield break;
             Eu.Passo = 0; Eu.Cena = cena; Eu.Meio = meio; Eu.Urgente = urgente; Eu.Vez = ++vez; Anim = "frente"; Dir = 1;
@@ -77,19 +78,24 @@ namespace JoaoEAna
             if (!Outro.Vivo) yield break;
             if (proximaFrase <= 0) { yield return Convidar(Declaracao, false); yield break; }
             if (proximoEncontro > 0) yield break;
-            if (proximas.Count == 0) foreach (int c in Enumerable.Range(0, CenasJuntos.GetLength(0)).Where(c => c != Declaracao).OrderBy(c => sorte.Next())) proximas.Enqueue(c);
-            int cena = proximas.Dequeue(); yield return Convidar(cena, false); if (proximoEncontro == 8) proximas.Enqueue(cena);
+            int cena; do { if (proximas.Count == 0) foreach (int c in Enumerable.Range(0, CenasJuntos.GetLength(0)).Where(c => c != Declaracao).OrderBy(c => sorte.Next())) proximas.Enqueue(c);
+            cena = proximas.Dequeue(); } while (!PodeJunto(cena));
+            yield return Convidar(cena, false); if (proximoEncontro == 8) proximas.Enqueue(cena);
         }
         public override void PedirJunto(int cena)
         {
             if (!Outro.Vivo || NoAr || CenaAtual == "chegando") return;
             if (lembrete != null) Encerrar(false);
+            if (cena >= PrimeiraComCaes && !Cao.Ligado) TrazerCao();
             Calar(); CenaAtual = "pausa"; Recomecar(Depois(Convidar(cena, true)));
         }
         protected override IEnumerator Parte(string cena)
         {
             switch (cena)
             {
+                case "bolinha": yield return BolinhaJuntos(); break;
+                case "pegapega": yield return PegaPega(); break;
+                case "fotocaes": yield return FotoDosCaes(); break;
                 case "musica":
                     Dizer("bora dançar?", 2); yield return Repetir(3, "fala", 1, .18, 0, .18, 2, .16, 0, .16); yield return Esperar(2);
                     yield return Musica(); Coracoes(4); break;
@@ -139,6 +145,9 @@ namespace JoaoEAna
                     yield return Esperar(5); yield return Gesto(); break;
             }
         }
+        protected override IEnumerator Alegre(int vezes) { return Repetir(vezes, "fala", 1, .18, 0, .16, 2, .16, 0, .14); }
+        protected override void Jogou() { Anim = "fala"; Quadro = 3; Dir = 1; }
+        protected override IEnumerator Posar(int i) { return Quadros(i == 0 ? "fala" : i == 1 ? "nerd" : "beijo", i == 0 ? 3 : 1, .1); }
         void Gota() { Soltar("gota", 20, 62, .7); Particulas[Particulas.Count - 1].V = -38 * Escala; Particulas[Particulas.Count - 1].Dura = 1; }
 
         // ---------- cenas ----------

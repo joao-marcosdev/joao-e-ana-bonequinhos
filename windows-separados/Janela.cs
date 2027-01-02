@@ -55,10 +55,12 @@ namespace JoaoEAna
             Preparar(tamanho);
             g.Clear(Color.Transparent);
             desenhar(g); g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync);
-            sumiu = false; Enviar(onde, 255);
+            sumiu = apagada = false; Enviar(onde, 255);
         }
-        bool sumiu = true; string ultimo; Point lugar;
+        bool sumiu = true, apagada; string ultimo; Point lugar;
         public void Sumir() { if (g == null || sumiu) return; sumiu = true; Enviar(new Point(-4000, -4000), 0); }
+        /// <summary>Some sem sair do lugar: fica toda transparente. Mandar a janela para longe pode demorar, e a bolinha some no meio da brincadeira.</summary>
+        public void Apagar() { if (g == null || sumiu || apagada) return; apagada = true; ultimo = null; g.Clear(Color.Transparent); g.Flush(System.Drawing.Drawing2D.FlushIntention.Sync); Enviar(lugar, 255); }
         void Enviar(Point onde, byte opacidade)
         {
             var origem = Point.Empty; var t = tam;
