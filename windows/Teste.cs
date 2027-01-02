@@ -17,6 +17,55 @@ namespace JoaoEAna
             var arq = Path.Combine(Path.GetDirectoryName(System.Windows.Forms.Application.ExecutablePath), "comando.txt");
             try { var c = File.ReadAllText(arq).Trim(); File.Delete(arq); h.Pedir(c); } catch (IOException) { }
         }
+        /// <summary>Só no teste: lê os monitores de um arquivo (x,y,largura,altura,barra), para simular o que eu não tenho.</summary>
+        public static List<Tela> Telas(List<Tela> reais)
+        {
+            var arq = Path.Combine(Path.GetDirectoryName(System.Windows.Forms.Application.ExecutablePath), "telas.txt"); if (!File.Exists(arq)) return reais;
+            return File.ReadAllLines(arq).Select(l => l.Split(',').Select(int.Parse).ToArray()).Select((n, i) => T("M" + i, n[0], n[1], n[2], n[3], n[4], i == 0)).ToList();
+        }
+        static Tela T(string nome, int x, int y, int l, int a, int barra = 40, bool principal = false) { return new Tela { Nome = nome, Monitor = new Rectangle(x, y, l, a), Area = new Rectangle(x, y, l, a - barra), Principal = principal }; }
+        static Dictionary<string, Func<List<Tela>>> Mesas()      // cada chamada cria telas novas, como no programa
+        {
+            return new Dictionary<string, Func<List<Tela>>>
+            {
+                { "um monitor", () => new List<Tela> { T("A", 0, 0, 1920, 1080, 40, true) } },
+                { "dois lado a lado", () => new List<Tela> { T("A", 0, 0, 1920, 1080, 40, true), T("B", 1920, 0, 1920, 1080, 0) } },
+                { "segundo à esquerda e menor", () => new List<Tela> { T("A", 0, 0, 1920, 1080, 40, true), T("B", -1366, 200, 1366, 768) } },
+                { "um em cima do outro", () => new List<Tela> { T("A", 0, 0, 1920, 1080, 40, true), T("B", 200, -900, 1600, 900) } },
+                { "três", () => new List<Tela> { T("A", 1366, -300, 1920, 1080, 40, true), T("B", 0, 0, 1366, 768), T("C", 3286, 0, 1280, 1024) } },
+            };
+        }
+        /// <summary>Vários monitores: visitam todos quando podem, ficam só no escolhido, e nenhuma cena acontece na emenda.</summary>
+        static void Monitores(List<string> todas, StringWriter saida, Action<bool, string> confere)
+        {
+            foreach (var mesa in Mesas()) for (int escolha = 0; escolha <= mesa.Value().Count; escolha++)
+            {
+                var h = new Historia(11 + escolha); var numeradas = Mundo.Numerar(mesa.Value()); var podem = Mundo.Escolher(numeradas, escolha); h.MudarMundo(new Mundo(podem), 1); h.Comecar(); string onde = mesa.Key + ", escolha " + escolha;
+                confere(escolha == 0 || podem.Count == 1, onde + ": escolheu errado"); var visitou = new HashSet<string>(); int naEmenda = 0, trocas = 0; Tela antes = null; double t = 0;
+                for (int i = 0; i < 90000; i++)      // uns 45 minutos
+                {
+                    h.Avancar(.031); t += .031; var b = h.Juntos ? h.Par : h.Ele; var c = h.Juntos ? h.Par : h.Ela; var tela = h.Mundo.Em(b.X); visitou.Add(tela.Nome); if (antes != null && tela != antes) trocas++; antes = tela;
+                    foreach (var q in new[] { b, c }) { confere(h.CenaAtual == "chegando" || q.X >= 0 && q.X <= h.Largura, onde + ": fora do lugar em " + h.CenaAtual); confere(q.Y >= 0 && q.Degrau >= 0, onde + ": altura errada"); }
+                    bool cena = h.Juntos ? b.Anim != "maos" : !new[] { "parado", "anda", "corre" }.Any(a => h.Ele.Anim == a || h.Ela.Anim == a);
+                    double beirada = Math.Min(b.X - tela.Ini, tela.Fim - b.X); naEmenda = cena && b.Y <= 0 && (beirada < 22 || h.Mundo.Em(c.X) != tela) ? naEmenda + 1 : 0; confere(naEmenda < 12, onde + ": cena na emenda em " + h.CenaAtual);
+                }
+                confere(visitou.Count == podem.Count, onde + ": visitou " + visitou.Count + " de " + podem.Count); saida.WriteLine(onde + ": " + visitou.Count + " monitor(es), " + trocas + " trocas");
+            }
+            // arrastar o João para o outro monitor e soltar: ele fica lá, e a Ana vai encontrar com ele
+            {
+                var h = new Historia(3); h.MudarMundo(new Mundo(Mesas()["dois lado a lado"]()), 1); h.Comecar(); h.Ele.X = 400; h.Ela.X = 500; h.Avancar(.031); var b = h.Pegar(h.Ele); b.X = 3000; b.Y = 500; h.Avancar(.031); h.Largar(b, 0, 0);
+                for (int i = 0; i < 90; i++) h.Avancar(.031); confere(h.Mundo.Em(h.Ele.X).Nome == "B" && h.Ele.Y == 0, "solto no monitor 2, não ficou lá: x=" + (int)h.Ele.X);
+                for (int i = 0; i < 900; i++) h.Avancar(.031); confere(h.Mundo.Em(h.Juntos ? h.Par.X : h.Ela.X).Nome == "B", "a Ana não foi até o monitor 2");
+            }
+            // trocar a escolha: saem do monitor 1 e chegam no 2, e o contrário
+            foreach (int destino in new[] { 2, 1 })
+            {
+                var h = new Historia(5); h.MudarMundo(new Mundo(Mundo.Escolher(Mundo.Numerar(Mesas()["dois lado a lado"]()), 3 - destino)), 1); h.Comecar(); for (int i = 0; i < 1500; i++) h.Avancar(.031);
+                h.MudarMundo(new Mundo(Mundo.Escolher(Mundo.Numerar(Mesas()["dois lado a lado"]()), destino)), 1); confere(destino == 2 ? h.Ele.X < 0 : h.Ele.X > h.Largura, "troca para " + destino + ": veio do lado errado"); for (int i = 0; i < 1000; i++) h.Avancar(.031);
+                confere(h.Ele.X > 0 && h.Ela.X > 0 && h.Ele.X < h.Largura && h.Ela.X < h.Largura, "troca para " + destino + ": não chegaram");
+            }
+            var d = Mundo.Numerar(Mesas()["três"]()); confere(string.Join("|", d.Select(x => x.Nome + " " + Mundo.Lugar(x, d[0]))) == "A principal|B à esquerda|C à direita", "numeração errada"); confere(Mundo.Escolher(d, 9).Single().Nome == "A", "monitor desligado devia voltar para o principal");
+        }
         public static bool Rodar(string[] args)
         {
             if (args.Length < 2 || args[0] != "--teste") return false;
@@ -35,6 +84,7 @@ namespace JoaoEAna
                     m.Redimensionar(1100, 1); foreach (var q in m.Juntos ? new[] { m.Par } : new[] { m.Ele, m.Ela }) confere(q.X >= 0 && q.X <= 1100, "fora da tela menor: " + q.X);
                 }
                 if (parte == "" || parte == "casos") Casos(todas, saida, confere);
+                if (parte == "" || parte == "monitores") Monitores(todas, saida, confere);
                 if (parte.StartsWith("bagunca")) Bagunca(int.Parse(parte.Substring(7)), todas, saida, confere);
                 if (parte == "" || parte == "fotos") Folha(todas, args[1]);
             }
@@ -137,17 +187,20 @@ namespace JoaoEAna
             var passo = System.Diagnostics.Stopwatch.StartNew(); int rodadas = 0, quadros = 0;
             for (int sem = semente * 1000; passo.Elapsed.TotalSeconds < 40; sem++, rodadas++)
             {
-                var s = new Random(sem); int larg = 1920; double esc = 1; var h = new Historia(sem) { Largura = larg, Escala = esc }; h.Comecar(); Boneco mao = null; int juntosAMais = 0; bool eleEntrou = false, elaEntrou = false;
+                var s = new Random(sem); int larg = 1920; double esc = 1; var h = new Historia(sem) { Largura = larg, Escala = esc }; h.Comecar(); Boneco mao = null; int juntosAMais = 0, foraDemais = 0; bool eleEntrou = false, elaEntrou = false;
                 using (var im = new Bitmap(340 * 4, 270 * 4, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(im))
                 for (int i = 0; i < 12000; i++, quadros++)
                 {
-                    h.Avancar(s.Next(60) == 0 ? .5 : s.Next(10, 60) / 1000.0); string onde = " em " + h.CenaAtual + " (semente " + sem + ", quadro " + i + ")";
+                    var mundoAntes = h.Mundo; h.Avancar(s.Next(60) == 0 ? .5 : s.Next(10, 60) / 1000.0); string onde = " em " + h.CenaAtual + " (semente " + sem + ", quadro " + i + ")";
                     if (mao == null && s.Next(260) == 0) mao = h.Pegar(new[] { h.Ele, h.Ela, h.Par }[s.Next(3)]);
                     else if (mao != null) { mao.X = Math.Max(0, Math.Min(h.Largura, mao.X + s.Next(-60, 61))); mao.Y = Math.Max(0, mao.Y + s.Next(-60, 71)); if (s.Next(25) == 0) { h.Largar(mao, s.Next(-3000, 3000), s.Next(-3000, 3000)); mao = null; } }
                     if (s.Next(400) == 0) h.Pedir(todas[s.Next(todas.Count)]);
                     if (s.Next(300) == 0) h.Carinho(new[] { h.Ele, h.Ela, h.Par }[s.Next(3)]);
                     if (s.Next(350) == 0) { larg = new[] { 1920, 1366, 2560, 1280 }[s.Next(4)]; h.Redimensionar(larg, esc); }
-                    if (s.Next(350) == 0) { esc = new[] { 1, 1.5, 2 }[s.Next(3)]; h.Redimensionar(larg, esc); }
+                    if (s.Next(350) == 0) { var mesas = Mesas(); var lista = Mundo.Numerar(mesas.ElementAt(s.Next(mesas.Count)).Value()); var podem = Mundo.Escolher(lista, s.Next(lista.Count + 1)); foreach (var v in h.Mundo.Telas) v.Cheia = s.Next(3) == 0; h.MudarMundo(new Mundo(podem), esc); larg = (int)h.Largura; }
+                    if (s.Next(350) == 0) { esc = new[] { 1, 1.5, 2 }[s.Next(3)]; if (s.Next(2) == 0) h.Redimensionar(larg, esc); else h.MudarMundo(h.Mundo, esc); }
+                    if (h.Mundo != mundoAntes) eleEntrou = elaEntrou = false;      // podem estar vindo andando do monitor que saiu
+                    foraDemais = mao == null && !h.Juntos && (!eleEntrou || !elaEntrou) ? foraDemais + 1 : 0; confere(foraDemais < 1500, "ficou do lado de fora" + onde);
                     bool chao = mao == null && h.Ele.Y <= 0 && h.Ela.Y <= 0 && !h.Juntos && !h.Rodando;
                     bool parados = !new[] { "parado", "anda", "corre", "roda" }.Any(a => h.Ele.Anim == a || h.Ela.Anim == a);
                     juntosAMais = chao && parados && Math.Abs(h.Ele.X - h.Ela.X) < 40 * esc ? juntosAMais + 1 : 0; confere(juntosAMais < 10, "um em cima do outro em " + h.CenaAtual);

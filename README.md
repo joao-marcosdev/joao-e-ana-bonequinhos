@@ -31,7 +31,8 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 - Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
 - Nomes em cima da cabeça, no estilo Minecraft
 - Três tamanhos, e opção de esconder
-- No Windows, somem quando há um jogo ou vídeo em tela cheia
+- No Windows, com mais de um monitor, o menu escolhe em qual eles ficam ou se andam entre todos, e dá para arrastar de um para o outro
+- No Windows, saem da frente quando há um jogo ou vídeo em tela cheia
 - No navegador, não atrapalham links, botões nem quem está digitando
 
 <p align="center">

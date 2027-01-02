@@ -13,7 +13,7 @@
     <DebugType>none</DebugType>
     <AutoGenerateBindingRedirects>false</AutoGenerateBindingRedirects>
     <GenerateSupportedRuntime>false</GenerateSupportedRuntime>
-    <Version>1.1.1</Version>
+    <Version>1.2.0</Version>
     <Product>João e Ana</Product>
     <AssemblyTitle>João e Ana na área de trabalho</AssemblyTitle>
     <SatelliteResourceLanguages>none</SatelliteResourceLanguages>

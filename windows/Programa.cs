@@ -38,7 +38,7 @@ namespace JoaoEAna
     /// <summary>As escolhas do menu, guardadas em %AppData%\JoaoEAna\config.txt.</summary>
     class Config
     {
-        public bool Nicks = true, NaFrente = true; public double Tamanho = 1;
+        public bool Nicks = true, NaFrente = true; public double Tamanho = 1; public int Monitor;      // Monitor: 0 = todos; 1 = o principal; 2, 3... = os outros
         static string Arquivo { get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "JoaoEAna", "config.txt"); } }
         public static Config Ler()
         {
@@ -47,10 +47,11 @@ namespace JoaoEAna
             {
                 foreach (var linha in File.ReadAllLines(Arquivo))
                 {
-                    var p = linha.Split('='); double t;
+                    var p = linha.Split('='); double t; int n;
                     if (p.Length != 2) continue;
                     if (p[0] == "nicks") c.Nicks = p[1] == "1";
                     if (p[0] == "nafrente") c.NaFrente = p[1] == "1";
+                    if (p[0] == "monitor" && int.TryParse(p[1], out n) && n >= 0 && n <= 16) c.Monitor = n;
                     if (p[0] == "tamanho" && double.TryParse(p[1], NumberStyles.Float, CultureInfo.InvariantCulture, out t) && t >= 1 && t <= 3) c.Tamanho = t;
                 }
             }
@@ -62,7 +63,7 @@ namespace JoaoEAna
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(Arquivo));
-                File.WriteAllLines(Arquivo, new[] { "nicks=" + (Nicks ? 1 : 0), "nafrente=" + (NaFrente ? 1 : 0), "tamanho=" + Tamanho.ToString(CultureInfo.InvariantCulture) });
+                File.WriteAllLines(Arquivo, new[] { "nicks=" + (Nicks ? 1 : 0), "nafrente=" + (NaFrente ? 1 : 0), "monitor=" + Monitor, "tamanho=" + Tamanho.ToString(CultureInfo.InvariantCulture) });
             }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
@@ -79,7 +80,7 @@ namespace JoaoEAna
         readonly NotifyIcon bandeja; readonly ContextMenuStrip menu;
         readonly System.Windows.Forms.Timer relogio = new System.Windows.Forms.Timer { Interval = 31 };
         readonly Stopwatch cronometro = Stopwatch.StartNew();
-        Rectangle area, monitor; double dpi = 1, proximaVerificacao; bool telaCheia, escondidos;
+        readonly Dictionary<string, IntPtr> cheias = new Dictionary<string, IntPtr>(); List<Tela> telas = new List<Tela>(); double dpi = 1, proximaVerificacao; bool telaCheia, escondidos;
 
         // arrastar com o mouse
         Boneco candidato, arrastando; Point inicio, ultimo; double velX, velY, difX, difY; bool viApertado, saindo;
@@ -114,7 +115,7 @@ namespace JoaoEAna
         void Quadro()
         {
             double dt = cronometro.Elapsed.TotalSeconds; cronometro.Restart();
-            if ((proximaVerificacao -= dt) <= 0) { proximaVerificacao = 1; Medir(); if (mostrar.WaitOne(0)) Esconder(false); telaCheia = Win.TelaCheia(monitor); if (!menu.Visible) AplicarCamada();
+            if ((proximaVerificacao -= dt) <= 0) { proximaVerificacao = 1; Medir(); if (mostrar.WaitOne(0)) Esconder(false); if (!menu.Visible) AplicarCamada();
 #if TESTE
                 Teste.Comando(historia);
 #endif
@@ -131,23 +132,35 @@ namespace JoaoEAna
         {
             double e = historia.Escala;
             var tam = new Size((int)(Historia.LarguraBase * e), (int)(Historia.AlturaBase * e));
-            int esq = area.Left + (int)Math.Round(x) - tam.Width / 2, topo = area.Bottom - (int)Math.Round(y) + (int)(Historia.Margem * e) - tam.Height;
-            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, area.Left - esq, area.Bottom - topo, quem));
+            var tela = historia.Mundo.Em(x); double inicio = tela.Area.Left - tela.Ini, sobe = quem.Length > 1 ? 0 : quem[0].Degrau;      // inicio = onde o corredor começaria na tela
+            int esq = (int)Math.Round(x + inicio) - tam.Width / 2, chao = tela.Area.Bottom + (int)Math.Round(sobe), topo = chao - (int)Math.Round(y) + (int)(Historia.Margem * e) - tam.Height;
+            j.Mostrar(new Point(esq, topo), tam, g => historia.Desenhar(g, inicio - esq, chao - topo, quem));
         }
-        void Medir()                                 // o chão é a borda de cima da barra de tarefas
+        void Medir()                                 // olha os monitores: o chão de cada um é a borda de cima da barra de tarefas
         {
-            var t = Screen.PrimaryScreen; if (t == null) return;      // trocando de monitor: o Windows passa um instante sem nenhum
-            monitor = t.Bounds; area = t.WorkingArea;
-            double nova = dpi * config.Tamanho;
-            if (nova != historia.Escala) Desenhos.Esquecer();
-            historia.Redimensionar(area.Width, nova);
+            var lista = new List<Tela>(); foreach (var s in Screen.AllScreens) lista.Add(new Tela { Nome = s.DeviceName, Area = s.WorkingArea, Monitor = s.Bounds, Principal = s.Primary });
+#if TESTE
+            lista = Teste.Telas(lista);
+#endif
+            if (lista.Count == 0) return;            // trocando de monitor: o Windows passa um instante sem nenhum
+            telas = Mundo.Numerar(lista); var ativa = Win.JanelaAtiva(); var podem = new List<Tela>();
+            foreach (var t in telas)                 // lembra do jogo em tela cheia mesmo se você clicar no outro monitor
+            {
+                IntPtr h; if (Win.TelaCheia(ativa, t.Monitor)) cheias[t.Nome] = ativa;
+                t.Cheia = cheias.TryGetValue(t.Nome, out h) && Win.TelaCheia(h, t.Monitor); if (!t.Cheia) cheias.Remove(t.Nome);
+            }
+            foreach (var t in Mundo.Escolher(telas, config.Monitor)) if (!t.Cheia) podem.Add(t);
+            foreach (var t in historia.Mundo.Telas) t.Cheia = telas.Exists(n => n.Nome == t.Nome && n.Cheia);
+            double nova = dpi * config.Tamanho; if (nova != historia.Escala) Desenhos.Esquecer();
+            telaCheia = podem.Count == 0;            // jogo ou vídeo em todos os monitores deles: somem até acabar
+            historia.MudarMundo(telaCheia ? historia.Mundo : new Mundo(podem), nova);
         }
         void AplicarCamada() { Win.Camada(janelaB.Handle, config.NaFrente); Win.Camada(janelaA.Handle, config.NaFrente); }
 
         // ---------- mouse: clicar faz carinho, arrastar leva o boneco ----------
         void Apertar(Janela j)
         {
-            inicio = ultimo = Cursor.Position; double x = inicio.X - area.Left;
+            inicio = ultimo = Cursor.Position; var aqui = historia.Mundo.No(inicio); double x = inicio.X - aqui.Area.Left + aqui.Ini;
             candidato = historia.Juntos ? historia.Par : j == janelaB || (historia.Rodando && Math.Abs(x - historia.Ela.X) < Math.Abs(x - historia.Ele.X)) ? historia.Ela : historia.Ele; velX = velY = 0; viApertado = false; j.Capture = true;
         }
         void Arrastar(double dt)
@@ -159,12 +172,13 @@ namespace JoaoEAna
             {
                 if (Math.Abs(p.X - inicio.X) + Math.Abs(p.Y - inicio.Y) < 6) return;
                 arrastando = historia.Pegar(candidato); candidato = null;
-                difX = arrastando.X - (inicio.X - area.Left); difY = arrastando.Y - (area.Bottom - inicio.Y);
+                var de = historia.Mundo.Em(arrastando.X); difX = arrastando.X - de.Ini + de.Area.Left - inicio.X; difY = arrastando.Y - (de.Area.Bottom - inicio.Y);
             }
             if (dt > 0) { velX = velX * .6 + (p.X - ultimo.X) / dt * .4; velY = velY * .6 + (ultimo.Y - p.Y) / dt * .4; }
             ultimo = p;
-            arrastando.X = Math.Max(0, Math.Min(historia.Largura, p.X - area.Left + difX));
-            arrastando.Y = Math.Max(0, area.Bottom - p.Y + difY);
+            var tela = historia.Mundo.No(p);         // dá para levar de um monitor para o outro
+            arrastando.X = tela.Ini + Math.Max(0, Math.Min(tela.Area.Width - 1, p.X + difX - tela.Area.Left));
+            arrastando.Y = Math.Max(0, tela.Area.Bottom - p.Y + difY);
         }
         void SoltarMouse()
         {
@@ -190,6 +204,7 @@ namespace JoaoEAna
                 tamanho.DropDownItems.Add(new ToolStripMenuItem(t.Key, null, (o, e) => { config.Tamanho = valor; config.Salvar(); Medir(); }) { Tag = valor });
             }
             m.Items.Add(tamanho);
+            var monitores = new ToolStripMenuItem("Monitor"); m.Items.Add(monitores);
             var nicks = new ToolStripMenuItem("Mostrar nomes", null, (o, e) => { config.Nicks = historia.MostrarNicks = !config.Nicks; config.Salvar(); });
             var frente = new ToolStripMenuItem("Ficar na frente das janelas", null, (o, e) => { config.NaFrente = !config.NaFrente; config.Salvar(); AplicarCamada(); });
             var iniciar = new ToolStripMenuItem("Abrir junto com o Windows", null, (o, e) => IniciarComWindows(!IniciaComWindows()));
@@ -200,10 +215,23 @@ namespace JoaoEAna
             m.Items.Add("Sair", null, (o, e) => ExitThread());
             m.Opening += (o, e) =>
             {
+                MontarMonitores(monitores);
                 nicks.Checked = config.Nicks; frente.Checked = config.NaFrente; iniciar.Checked = IniciaComWindows(); esconder.Text = escondidos ? "Mostrar" : "Esconder";
                 foreach (ToolStripMenuItem i in tamanho.DropDownItems) i.Checked = (double)i.Tag == config.Tamanho;
             };
             return m;
+        }
+        /// <summary>A lista é refeita toda vez que o menu abre, porque os monitores podem ser ligados e desligados.</summary>
+        void MontarMonitores(ToolStripMenuItem menu)
+        {
+            Medir(); menu.DropDownItems.Clear(); menu.Enabled = telas.Count > 1; menu.Text = telas.Count > 1 ? "Monitor" : "Monitor (só um ligado)";
+            for (int i = 0; i <= telas.Count && telas.Count > 1; i++)
+            {
+                int escolha = (i + 1) % (telas.Count + 1);      // primeiro cada um, por último todos
+                string texto = escolha > 0 ? "Monitor " + escolha + " (" + Mundo.Lugar(telas[escolha - 1], telas[0]) + ")" : telas.Count == 2 ? "Entre os dois monitores" : "Entre todos os monitores";
+                if (escolha == 0) menu.DropDownItems.Add(new ToolStripSeparator());
+                menu.DropDownItems.Add(new ToolStripMenuItem(texto, null, (o, e) => { config.Monitor = escolha; config.Salvar(); Medir(); }) { Checked = config.Monitor == escolha || (escolha == 1 && config.Monitor > telas.Count) });
+            }
         }
         void Esconder(bool sim) { escondidos = sim; }
         static bool IniciaComWindows()

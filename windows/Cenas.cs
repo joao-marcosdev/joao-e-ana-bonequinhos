@@ -57,6 +57,7 @@ namespace JoaoEAna
                 if (faltam.Count == 0) { vistas = vistas.Skip(vistas.Count - 3).ToList(); continue; }      // viu todas: recomeça, sem repetir as últimas
                 yield return Apresentar(faltam[sorte.Next(faltam.Count)]);
                 if (sorte.Next(4) == 0) yield return Apresentar("passeio");
+                if (Mundo.Telas.Count > 1 && sorte.Next(4) == 0) yield return Mudar();      // de vez em quando eles vão para o outro monitor
             }
         }
         IEnumerator Apresentar(string nome)
@@ -108,7 +109,7 @@ namespace JoaoEAna
             {
                 Par.Dir = -dir; var x = Ele.X; Ele.X = Ela.X; Ela.X = x; alvo = Largura - alvo;
             }
-            yield return Ir(Par, Par.X + Math.Sign(alvo - Par.X) * Math.Min(420 * Escala, Math.Abs(alvo - Par.X)));
+            yield return Ir(Par, Par.X + Math.Sign(alvo - Par.X) * Math.Min(420 * Escala, Math.Abs(alvo - Par.X))); yield return Ir(Par, NaTela(Par.X, 80));
             Soltar(); yield return Pausa(.4);
         }
         IEnumerator Frente() { Juntar("frente", Lado); ritmo = .7; yield return Pausa(5); Soltar(); yield return Pausa(.3); }
@@ -135,7 +136,7 @@ namespace JoaoEAna
         IEnumerator Corrida()                       // ela foge correndo, ele vai atrás e abraça
         {
             int lado = Ela.X > Largura / 2 ? -1 : 1;
-            double alvo = Dentro(Ela.X + lado * Math.Min(Largura * .6, 700 * Escala), 95);
+            double alvo = NaTela(Ela.X + lado * Math.Min(Largura * .6, 700 * Escala), 95);
             yield return AoMesmoTempo(Ir(Ela, alvo, true), Atras(alvo - lado * 50 * Escala));
             Olhar(); yield return Pausa(.25); yield return Abraco();
         }
@@ -143,7 +144,7 @@ namespace JoaoEAna
         IEnumerator Passeio()                       // cada um dá uma voltinha e depois se encontram
         {
             double m = (Ele.X + Ela.X) / 2, d = 260 * Escala; int lado = Lado;
-            yield return AoMesmoTempo(Ir(Ele, m - lado * Sorteia(.5, 1) * d), Ir(Ela, m + lado * Sorteia(.5, 1) * d));
+            yield return AoMesmoTempo(Ir(Ele, NaTela(m - lado * Sorteia(.5, 1) * d, 45)), Ir(Ela, NaTela(m + lado * Sorteia(.5, 1) * d, 45)));
             yield return Pausa(1.2); yield return Encontrar(sorte.Next(2) == 0);
         }
 

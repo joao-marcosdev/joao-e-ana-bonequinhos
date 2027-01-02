@@ -9,6 +9,7 @@ C# com Windows Forms, no .NET Framework 4.6, que já vem no Windows.
 |---|---|
 | `Programa.cs` | Começo do programa, relógio, mouse, menu e configurações |
 | `Historia.cs` | O "diretor": movimento, quedas, corações, balões e desenho |
+| `Mundo.cs` | Os monitores: escolha do menu, passagem de um para o outro e diferença de altura |
 | `Cenas.cs` | As 28 cenas, a ordem em que aparecem e a lista do menu |
 | `Desenhos.cs` | Carrega a folha de desenhos e desenha cada quadro |
 | `Janela.cs` | Janela transparente e as funções do Windows que ela usa |
@@ -36,4 +37,4 @@ O programa fica em `bin\Release\net46\JoaoEAna.exe`.
 
 Compile com `-p:DefineConstants=TESTE` e rode `JoaoEAna.exe --teste pasta`, com uma pasta que já exista. Ele simula horas de uso sem abrir janela e grava `resultado.txt` e uma imagem de cada cena nessa pasta.
 
-Um terceiro argumento roda só uma parte: `1`, `1.5` ou `2` (tamanho), `casos` (situações difíceis), `bagunca1` (uso caótico; o número é a semente) ou `fotos`.
+Um terceiro argumento roda só uma parte: `1`, `1.5` ou `2` (tamanho), `casos` (situações difíceis), `monitores` (vários monitores), `bagunca1` (uso caótico; o número é a semente) ou `fotos`.

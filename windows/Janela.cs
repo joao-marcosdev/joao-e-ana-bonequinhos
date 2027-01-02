@@ -106,11 +106,14 @@ namespace JoaoEAna
         /// <summary>Sempre na frente, ou atrás de todas as janelas (só na área de trabalho).</summary>
         public static void Camada(IntPtr h, bool naFrente) { SetWindowPos(h, naFrente ? NaFrente : Embaixo, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010); }
 
-        /// <summary>Há um jogo ou vídeo em tela cheia nesse monitor?</summary>
-        public static bool TelaCheia(Rectangle monitor)
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        public static IntPtr JanelaAtiva() { return GetForegroundWindow(); }
+        /// <summary>Essa janela é um jogo ou vídeo em tela cheia nesse monitor?</summary>
+        public static bool TelaCheia(IntPtr h, Rectangle monitor)
         {
-            var h = GetForegroundWindow(); RECT r;
-            if (h == IntPtr.Zero || IsZoomed(h) || !GetWindowRect(h, out r)) return false;
+            RECT r;
+            if (h == IntPtr.Zero || !IsWindowVisible(h) || IsIconic(h) || IsZoomed(h) || !GetWindowRect(h, out r)) return false;
             if (r.Esq > monitor.Left || r.Topo > monitor.Top || r.Dir < monitor.Right || r.Base < monitor.Bottom) return false;
             var s = new System.Text.StringBuilder(64); GetClassName(h, s, 64); var c = s.ToString();
             // a própria área de trabalho, o menu Iniciar e a visão de tarefas (Windows 10 e 11) também ocupam a tela toda
