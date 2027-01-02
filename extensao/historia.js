@@ -1,7 +1,8 @@
 /* O "diretor": decide o que João e Ana fazem. Não sabe nada da página, só de posições.
    As cenas são funções geradoras: cada "yield" espera o próximo quadro da tela. */
-class Historia {
+class Historia extends Cachorros {
   constructor() {
+    super();
     const novo = (nome, t = 0) => ({ nome, x: 0, y: 0, vx: 0, vy: 0, dir: 1, anim: 'parado', andou: 0, quadro: 0, t, naMao: false, plano: 0, fala: null, falaT: 0, sabor: 0 });   // y = altura acima do chão
     this.ele = novo('ele'); this.ela = novo('ela', 1.7); this.par = novo('par');
     this.juntos = false;                       // true = os dois são desenhados como um desenho só
@@ -14,32 +15,35 @@ class Historia {
   }
   comecar() {
     this.ele.x = -50 * this.esc; this.ela.x = this.larg + 50 * this.esc;
-    this.roteiro = this.historia(null, true);
+    this.roteiro = this.historia(null, true); this.comecarCaes();
   }
   pedir(nome) {                                // o menu pede uma cena: eles param, se encontram e fazem
-    if (!Historia.CENAS.includes(nome) || this.naMao) return;
+    if (!Historia.CENAS.includes(nome) || this.naMao || !this.pode(nome)) return;
     this.limpar(); this.soltar(); this.roteiro = this.historia(nome, false);
   }
   pegar(quem) {
+    if (quem.cao) return this.pegarCao(quem);  // só ele sai do chão: o casal continua
     this.limpar(); this.roteiro = null; quem.naMao = true; quem.vx = quem.vy = 0;
     if (quem !== this.par) quem.anim = 'corre';
   }
   largar(quem, vx, vy) {
     const lim = v => Math.max(-900, Math.min(900, v || 0));
-    quem.naMao = false; quem.vx = lim(vx); quem.vy = lim(vy) || -1; this.roteiro = this.depoisDeCair(quem);
+    quem.naMao = false; quem.vx = lim(vx); quem.vy = lim(vy) || -1;
+    if (quem.cao) this.largarCao(quem); else this.roteiro = this.depoisDeCair(quem);
   }
   get naMao() { return this.ele.naMao || this.ela.naMao || this.par.naMao; }
   get noAr() { return this.naMao || [this.ele, this.ela, this.par].some(b => b.y > 0 || b.vy); }
   limpar() {                                   // a cena foi interrompida: nada dela pode sobrar
     if (this.lembrando) { const tipo = this.lembrando; this.lembrando = null; this.aoResponder(tipo, false); }
-    this.rindo = 0; for (const b of [this.ele, this.ela]) Object.assign(b, { anim: 'parado', fala: null, plano: 0 });
+    this.rindo = 0; this.limparCaes(); for (const b of [this.ele, this.ela]) Object.assign(b, { anim: 'parado', fala: null, plano: 0 });
   }
   redimensionar(larg, esc) {                   // a janela ou o tamanho mudou: quem está junto continua junto
-    const { ele, ela, par } = this, k = larg / this.larg, z = esc / this.esc, perto = Math.abs(ele.x - ela.x) < 150 * this.esc, m = (ele.x + ela.x) / 2;
+    const { ele, ela, par } = this, k = larg / this.larg, z = esc / this.esc, perto = Math.abs(ele.x - ela.x) < 175 * this.esc, m = (ele.x + ela.x) / 2;
     this.larg = larg; this.esc = esc;
     const centro = this.dentro(m * k, 30 + Math.abs(ele.x - ela.x) * z / 2 / esc);         // crescer perto da borda não joga ninguém para fora
     for (const b of [ele, ela]) b.x = perto ? centro + (b.x - m) * z : b.x >= 0 && b.x * k <= larg ? this.dentro(b.x * k, 30) : b.x * k;      // quem ainda está chegando continua lá fora
     for (const c of this.coracoes) c.x *= k;
+    this.redimensionarCaes(k, z, perto, m, centro);
     par.x = this.dentro(par.x * k, 60); this.meio = perto ? centro : this.meio * k;
   }
   *depoisDeCair(quem) {
@@ -63,6 +67,7 @@ class Historia {
     this.dt = Math.min(.06, dt);
     this.roteiro?.next();
     for (const b of this.juntos ? [this.par] : [this.ele, this.ela]) if (!b.naMao) this.cair(b);
+    this.avancarCaes();
     for (const b of [this.ele, this.ela, this.par]) { b.t += this.dt; if (b.fala && (b.falaT -= this.dt) <= 0) b.fala = null; }
     this.rolagem *= Math.pow(.05, this.dt);
     this.soltarCoracoes();
@@ -113,7 +118,7 @@ class Historia {
     if (pedida) yield* this.apresentar(pedida);
     while (true) {
       if (Math.abs(Date.now() - this.carinho.quando) >= Historia.CADA_CARINHO) yield* this.apresentar('fala');      // a declaração tem hora certa, fora do sorteio
-      let faltam = Historia.CENAS.filter(n => n !== 'passeio' && n !== 'fala' && !this.vistas.includes(n));
+      let faltam = Historia.CENAS.filter(n => n !== 'passeio' && n !== 'fala' && this.pode(n) && !this.vistas.includes(n));
       if (!faltam.length) { this.vistas = this.vistas.slice(-3); continue; }       // viu todas: recomeça, sem repetir as últimas
       yield* this.apresentar(faltam[Math.floor(Math.random() * faltam.length)]);
       if (Math.random() < .25) yield* this.apresentar('passeio');
@@ -123,7 +128,7 @@ class Historia {
     this.cena = nome; this.vistas = this.vistas.filter(n => n !== nome).concat(nome); this.aoComecar(nome);
     if (!Historia.NOVAS[nome] && nome !== 'passeio') yield* this.pertinho();
     if (Historia.NOVAS[nome]) yield* this.posicionar(Historia.NOVAS[nome]);
-    yield* this[nome]();
+    const cao = this.caes.find(c => c.nome === nome); yield* cao ? this.chamar(cao) : this[nome]();
     this.limpar(); this.olhar(); yield* this.pausa(.3);
   }
   *abraco() {
@@ -360,7 +365,7 @@ class Historia {
     else this.coracao(x + this.sorteia(-22, 22) * esc, y + 124 * esc);
   }
 }
-Historia.NOVAS = { fala: 84, nerd: 88, beijinho: 88, gameboy: 92, soneca: 124, maquiagem: 88, selfie: 92, musica: 84, chocolate: 92, coca: 92, monster: 92, oferta: 92, roda: 46, dormir: 66, pizza: 84, hamburguer: 84, raiva: 90 };   // e a distância entre os dois
+Historia.NOVAS = { fala: 84, nerd: 88, beijinho: 88, gameboy: 92, soneca: 124, maquiagem: 88, selfie: 92, musica: 84, chocolate: 92, coca: 92, monster: 92, oferta: 92, roda: 46, dormir: 66, pizza: 84, hamburguer: 84, raiva: 90, gucci: 124, thor: 124, bolinha: 84, pegapega: 84, fotocaes: 160 };   // e a distância entre os dois
 Historia.APELIDOS = ['princesa', 'neném', 'meu amor', 'churrinhos', 'minha artesã'];
 Historia.CADA_CARINHO = 5 * 60 * 1000;      // de quanto em quanto tempo ele se declara
 Historia.SABORES = 15;                      // latas de Monster

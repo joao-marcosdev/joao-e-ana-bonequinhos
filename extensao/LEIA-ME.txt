@@ -13,13 +13,15 @@ COMO INSTALAR
 6. Recarregue as páginas que já estavam abertas.
 
 COMO USAR
-- Clique no ícone: 25 cenas em três abas (Amor, Brincar, Comer e dormir).
+- Clique no ícone: 30 cenas em quatro abas (Amor, Brincar, Comer e
+  dormir, Gucci e Thor).
 - "Lembretes e ajustes": lembrete de água e de comer (começam desligados),
-  tamanho e nomes. No lembrete, clique neles para confirmar; sem clique,
-  ele lembra de novo em 10 minutos.
+  tamanho, nomes e mostrar ou esconder o Gucci e o Thor. No lembrete, clique
+  neles para confirmar; sem clique, ele lembra de novo em 10 minutos.
 - Sozinho, o João se declara uma vez a cada 5 minutos, trocando o apelido.
 - "Mostrar em (site)" esconde os bonecos só naquele site.
 - Clique neles para ganhar um beijo, ou arraste com o mouse.
+- Os cachorros seguem os dois sozinhos. Clique em um e ele late; o outro responde.
 
 ATUALIZAR UMA VERSÃO ANTIGA
 Troque os arquivos da pasta pelos novos, clique na seta de recarregar do cartão

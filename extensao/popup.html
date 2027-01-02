@@ -12,8 +12,8 @@ header{height:92px;background:#cdeef7;display:flex;align-items:flex-end;justify-
 header img{display:block;height:86px;image-rendering:pixelated}
 main{padding:10px 16px 14px}
 h1{margin:0 0 10px;font-size:22px;line-height:1.1;color:#10245e;text-align:center}
-.abas{display:flex;gap:4px;margin-bottom:10px;padding:4px;border-radius:14px;background:#eadccf}
-.abas button{flex:1 1 auto;min-height:34px;padding:4px 8px;background:none;color:#28272c;font-size:14px}
+.abas{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:10px;padding:4px;border-radius:14px;background:#eadccf}
+.abas button{min-height:32px;padding:4px 8px;background:none;color:#28272c;font-size:14px}
 .abas button:hover{background:#fdf4ea}
 .abas button[aria-selected=true]{background:#71412b;color:#fff}
 #cenas{min-height:180px;margin-bottom:12px}
@@ -53,6 +53,7 @@ a{display:block;margin-top:12px;text-align:center;color:#71412b;font-weight:700}
     <button role="tab" id="aba0" aria-controls="cenas0" aria-selected="true">Amor</button>
     <button role="tab" id="aba1" aria-controls="cenas1" aria-selected="false" tabindex="-1">Brincar</button>
     <button role="tab" id="aba2" aria-controls="cenas2" aria-selected="false" tabindex="-1">Comer e dormir</button>
+    <button role="tab" id="aba3" aria-controls="cenas3" aria-selected="false" tabindex="-1">Gucci e Thor</button>
   </div>
   <div id="cenas">
     <div class="cenas" role="tabpanel" id="cenas0" aria-labelledby="aba0">
@@ -86,6 +87,13 @@ a{display:block;margin-top:12px;text-align:center;color:#71412b;font-weight:700}
       <button data-cena="dormir">Dormir sentados</button>
       <button data-cena="soneca">Soneca dele</button>
     </div>
+    <div class="cenas" role="tabpanel" id="cenas3" aria-labelledby="aba3" hidden>
+      <button data-cena="gucci">Chamar o Gucci</button>
+      <button data-cena="thor">Chamar o Thor</button>
+      <button data-cena="bolinha">Jogar a bolinha</button>
+      <button data-cena="pegapega">Pega-pega</button>
+      <button data-cena="fotocaes">Foto com eles</button>
+    </div>
   </div>
   <label class="linha"><span>Mostrar os bonecos</span><input type="checkbox" id="ligado"></label>
   <details>
@@ -94,6 +102,8 @@ a{display:block;margin-top:12px;text-align:center;color:#71412b;font-weight:700}
   <label class="linha"><span>Lembrar de comer<small>8h, 12h, 16h e 19h</small></span><input type="checkbox" id="comer"></label>
   <label class="linha" id="linha-site"><span>Mostrar em <b id="site"></b></span><input type="checkbox" id="neste"></label>
   <label class="linha"><span>Mostrar os nomes</span><input type="checkbox" id="nicks"></label>
+  <label class="linha"><span>Mostrar o Gucci</span><input type="checkbox" id="gucci"></label>
+  <label class="linha"><span>Mostrar o Thor</span><input type="checkbox" id="thor"></label>
   <div class="linha"><span>Tamanho</span><div class="tam" id="tam"><button data-t="1">Pequeno</button><button data-t="1.5">Médio</button><button data-t="2">Grande</button></div></div>
   </details>
   <a href="https://joao-marcosdev.github.io/presenteanonovo/" target="_blank" rel="noopener">Abrir o nosso site</a>

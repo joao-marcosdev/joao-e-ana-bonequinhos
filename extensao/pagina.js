@@ -2,7 +2,7 @@
    então o site não muda a aparência deles e eles não mudam a do site. */
 (async () => {
   if (window.top !== window || !document.body || document.contentType !== 'text/html') return;
-  const PADRAO = { ligado: true, tamanho: 1, nicks: true, pausados: {}, agua: 0, comer: false }, ALTURA = 300;
+  const PADRAO = { ligado: true, tamanho: 1, nicks: true, gucci: true, thor: true, pausados: {}, agua: 0, comer: false }, ALTURA = 300;
   const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   const { QUADROS, FOLHA, LETRAS, LUGARES } = DESENHOS;
   const NICKS = { ele: 'João', ela: 'Ana' };
@@ -30,11 +30,12 @@
     while (document.hidden) await new Promise(r => document.addEventListener('visibilitychange', r, { once: true }));   // aba aberta em segundo plano não gasta memória
     if (!folha) folha = await createImageBitmap(new Blob([Uint8Array.from(atob(FOLHA), l => l.charCodeAt(0))], { type: 'image/webp' }));
     if (!casa || animacao) return;             // desligaram (ou religaram) enquanto a imagem carregava
+    for (const c of h.caes) c.ligado = config[c.nome];
     medir(); h.comecar(); antes = performance.now(); animacao = requestAnimationFrame(quadro);
   }
   function desligar() {
     h.limpar(); cancelAnimationFrame(animacao); animacao = 0; retrato = ''; casa?.remove(); casa = null; mao = null;
-    for (const b of [h.ele, h.ela, h.par]) Object.assign(b, { naMao: false, y: 0, vx: 0, vy: 0 });
+    for (const b of [h.ele, h.ela, h.par, ...h.caes]) Object.assign(b, { naMao: false, y: 0, vx: 0, vy: 0 });
     h.juntos = false; h.coracoes = []; h.rindo = 0;
   }
   const atualizar = () => deveAparecer() ? ligar() : desligar();
@@ -56,6 +57,7 @@
   }
   const altura = nome => Math.max(...QUADROS[nome].map(q => -q[5]));
   function pose(b) {                           // qual desenho, e qual quadro dele
+    if (b.cao) return h.poseDoCao(b);
     if (b === h.par) return [b.anim, b.anim === 'maos' ? Math.floor(b.andou / 6.2) : b.anim === 'frente' ? +(b.t % 3 > 2.8) : b.anim === 'costas' ? 0 : b.quadro];
     const meu = b.nome + '-' + b.anim, n = QUADROS[meu] ? meu : b.anim;      // 'frente' sozinho é o desenho do casal
     if (b.naMao || b.y > 30 * h.esc) return [b.nome + '-corre', b.naMao ? Math.floor(b.t / .12) : 2];
@@ -66,6 +68,7 @@
   function boneco(b) {
     const [n, i] = pose(b); desenhar(n, i, b.x, b.y, b.dir);
     if (QUADROS[n + '-sabor']) desenhar(n + '-sabor', i * Historia.SABORES + b.sabor, b.x, b.y, b.dir);      // a lata de Monster do sabor sorteado
+    if (b.comBola) desenhar('bola', 0, b.x + b.bocaX * b.dir * h.esc, b.y + b.bocaY * h.esc, 1);
   }
 
   /* ---------- letras em quadradinhos ---------- */
@@ -100,8 +103,12 @@
     if (h.juntos) { const [p, q, desce] = LUGARES[par.anim]; a = { ...a, x: par.x + p * par.dir * esc, y: par.y + (111 - desce) * esc }; b = { ...b, x: par.x + q * par.dir * esc, y: a.y }; }
     const livre = (larg(a.n) + larg(b.n)) / 2 + 4, d = b.x - a.x;
     if (Math.abs(d) < livre && Math.abs(a.y - b.y) < 24 * esc) { const e = (livre - Math.abs(d)) / 2, s = d < 0 ? -1 : 1; a.x -= s * e; b.x += s * e; }
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    for (const { n, x, y } of [a, b]) {
+    placas([a, b]);
+  }
+  const nicksDosCaes = () => placas(h.ligados.filter(c => !h.semPlaca(c)).map(c => ({ n: c.placa, x: c.x, y: c.y + (altura(pose(c)[0]) + 2) * h.esc })));
+  function placas(lista) {
+    const z = pixel(); c.setTransform(1, 0, 0, 1, 0, 0);
+    for (const { n, x, y } of lista) {
       const w = (medeTexto(n) + 4) * z, placa = guardado('nick ' + n, w, 12 * z, p => { p.fillStyle = 'rgba(0,0,0,.55)'; p.fillRect(0, 0, w, 12 * z); escrever(p, n, 2 * z, z, z, '#fff'); });
       c.drawImage(placa, Math.round(x * dpr - w / 2), Math.round(tela.height - y * dpr) - 12 * z);
     }
@@ -115,27 +122,29 @@
     const cheia = !!document.fullscreenElement;                      // vídeo, jogo ou apresentação em tela cheia: eles saem da frente
     if (calmo.matches) {                       // quem pediu menos movimento vê os dois parados no canto
       if (!estavaCalmo) h.limpar(); estavaCalmo = true;
-      h.juntos = true; Object.assign(h.par, { anim: 'frente', x: h.larg - 90 * h.esc, y: 0, dir: 1, t: 0 }); h.coracoes = [];
+      h.juntos = true; Object.assign(h.par, { anim: 'frente', x: h.larg - 124 * h.esc, y: 0, dir: 1, t: 0 }); h.coracoes = [];
+      for (const c of h.caes) { c.vida = null; Object.assign(c, { x: h.par.x + (c.daAna ? 88 : -90) * h.esc, y: 0, vx: 0, vy: 0, dir: c.daAna ? 1 : -1, anim: 'senta', quadro: 0, naMao: false, fala: null }); }
     } else {
-      if (estavaCalmo) { estavaCalmo = false; h.soltar(); h.roteiro = h.historia(null, false); }
+      if (estavaCalmo) { estavaCalmo = false; h.soltar(); h.roteiro = h.historia(null, false); h.caes.forEach(c => h.voltarAoNormal(c)); }
       if (cheia) return tela.style.display = 'none';
       arrastar(dt); h.avancar(dt);
     }
     tela.style.display = cheia ? 'none' : ''; tela.style.opacity = agora < digitandoAte ? .12 : 1;
-    const vistos = h.juntos ? [h.par] : h.ele.plano < h.ela.plano ? [h.ele, h.ela] : [h.ela, h.ele], fala = h.ele.fala || h.ela.fala;
-    const novo = h.coracoes.length ? '' : JSON.stringify([config.nicks, fala, ...vistos.map(b => [b.x, b.y, b.dir, b.sabor, ...pose(b)])]);
+    const vistos = h.juntos ? [h.par] : h.ele.plano < h.ela.plano ? [h.ele, h.ela] : [h.ela, h.ele], caes = [...h.ligados].reverse(), fala = h.ele.fala || h.ela.fala;
+    const novo = h.coracoes.length ? '' : JSON.stringify([config.nicks, fala, h.bola, ...[...vistos, ...caes].map(b => [b.x, b.y, b.dir, b.sabor, b.fala, b.comBola, ...pose(b)])]);
     if (novo && novo === retrato) return;      // nada mudou: não precisa desenhar de novo
     retrato = novo;
     c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, tela.width, tela.height); c.imageSmoothingEnabled = false;
-    vistos.forEach(boneco);
+    vistos.forEach(boneco); caes.forEach(boneco); if (h.bola) desenhar('bola', 0, h.bola.x, h.bola.y, 1);      // os cachorros ficam na frente
     if (config.nicks && !fala && h.ele.anim !== 'roda') nicks();     // a plaquinha não tapa a fala
+    if (config.nicks) nicksDosCaes();
     for (const p of h.coracoes) {
       const f = p.t / p.dura;
       if (p.naTela) { c.globalAlpha = Math.min(1, (1 - f) * 3.5); desenhar(p.nome, 0, p.x + 30 * h.esc * f, p.y - 22 * h.esc * f, 1, .6 + 4.2 * f * f); }   // o beijo que vem na direção da tela
       else { c.globalAlpha = Math.max(0, Math.min(1, (p.dura - p.t) * 1.6)); desenhar(p.nome, 0, p.x + Math.sin(p.fase + p.t * 3) * 7 * h.esc, p.y, 1, p.z * Math.min(1, .3 + p.t * 4)); }
     }
     c.globalAlpha = 1;
-    if (!h.juntos) for (const b of vistos) if (b.fala) balao(b);
+    for (const b of h.juntos ? caes : [...vistos, ...caes]) if (b.fala) balao(b);
   }
 
   /* ---------- lembretes ----------
@@ -164,8 +173,8 @@
   const USAVEL = 'a[href],button,input,textarea,select,label,summary,video,audio,iframe,embed,object,canvas,[contenteditable=""],[contenteditable="true"],[onclick],[tabindex]:not([tabindex="-1"]),[role="button"],[role="link"],[role="textbox"],[role="tab"],[role="menuitem"],[role="slider"]';
   const chao = () => tela.getBoundingClientRect().bottom;      // com barra de rolagem na horizontal, o chão sobe um pouco
   function embaixo(x, y) {
-    const alt = chao() - y, e = h.esc, perto = (b, larg) => Math.abs(x - b.x) < larg * e && alt > b.y && alt < b.y + 100 * e;
-    return h.juntos ? (perto(h.par, 42) ? h.par : null) : perto(h.ele, 22) ? h.ele : perto(h.ela, 22) ? h.ela : null;
+    const alt = chao() - y, e = h.esc, perto = (b, larg, a = 100) => Math.abs(x - b.x) < larg * e && alt > b.y && alt < b.y + a * e, cao = h.ligados.find(c => perto(c, 24, 54));
+    return cao || (h.juntos ? (perto(h.par, 42) ? h.par : null) : perto(h.ele, 22) ? h.ele : perto(h.ela, 22) ? h.ela : null);
   }
   addEventListener('pointerdown', e => {
     if (!casa || !animacao || document.fullscreenElement || !e.isTrusted || e.button !== 0 || e.pointerType === 'touch' || calmo.matches || performance.now() < digitandoAte) return;
@@ -183,14 +192,14 @@
   }, true);
   function arrastar(dt) {
     if (!mao) return;
-    if (!mao.pegou) { if (Math.abs(mao.x - mao.x0) + Math.abs(mao.y - mao.y0) < 6) return; mao.pegou = true; if (mao.quem === h.par && !h.juntos) mao.quem = h.ele; else if (mao.quem !== h.par && h.juntos) mao.quem = h.par; h.pegar(mao.quem); }
+    if (!mao.pegou) { if (Math.abs(mao.x - mao.x0) + Math.abs(mao.y - mao.y0) < 6) return; mao.pegou = true; if (mao.quem.cao) { /* só ele sai do chão */ } else if (mao.quem === h.par && !h.juntos) mao.quem = h.ele; else if (mao.quem !== h.par && h.juntos) mao.quem = h.par; h.pegar(mao.quem); }
     mao.vx = mao.vx * .6 + (mao.x - mao.ux) / dt * .4; mao.vy = mao.vy * .6 + (mao.uy - mao.y) / dt * .4; mao.ux = mao.x; mao.uy = mao.y;
     mao.quem.x = Math.max(0, Math.min(h.larg, mao.x + mao.dx)); mao.quem.y = Math.max(0, Math.min(tela.height / dpr - 130 * h.esc, chao() - mao.y + mao.dy));
   }
   function soltar() {
     if (!mao) return;
     const m = mao; mao = null; soltouAgora = true; setTimeout(() => { soltouAgora = false; }, 0);
-    if (m.pegou) h.largar(m.quem, m.vx, m.vy); else if (h.lembrando) h.confirmar(); else { h.chuva(m.quem.x, 6); h.pedir('beijo'); }
+    if (m.pegou) h.largar(m.quem, m.vx, m.vy); else if (m.quem.cao) h.carinhoNoCao(m.quem); else if (h.lembrando) h.confirmar(); else { h.chuva(m.quem.x, 6); h.pedir('beijo'); }
   }
   addEventListener('pointerup', e => { if (mao) { e.preventDefault(); e.stopPropagation(); soltar(); } }, true);
   addEventListener('pointercancel', soltar, true); addEventListener('blur', soltar);
@@ -212,10 +221,15 @@
       return;
     }
     for (const k in mudou) if (k in PADRAO) config[k] = mudou[k].newValue ?? PADRAO[k];
+    for (const c of h.caes) mostrar(c, config[c.nome]);
     atualizar(); if (animacao) { medir(); if (mudou.agua || mudou.comer) conferirLembretes(); }
   });
+  function mostrar(c, sim) { if (!sim && mao?.quem === c) mao = null; h.mostrar(c, sim); }
   chrome.runtime.onMessage.addListener((msg, _, responder) => {
-    if (msg.cena && casa) h.pedir(msg.cena);
+    if (msg.cena && casa) {
+      for (const c of h.faltam(msg.cena)) { config[c.nome] = true; mostrar(c, true); chrome.storage.sync.set({ [c.nome]: true }).catch(() => {}); }      // pediram uma cena com um cachorro escondido: ele aparece
+      h.pedir(msg.cena);
+    }
     responder({ visivel: !!casa, cena: h.cena, calmo: calmo.matches });
   });
   atualizar();

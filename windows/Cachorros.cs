@@ -12,6 +12,7 @@ namespace JoaoEAna
         public bool Ligado = true;                         // opção do menu
         public bool NaCena;                                // quem manda nele agora é a cena
         public bool ComBola; public double BocaX, BocaY;   // com a bolinha, e onde fica a boca quando ele corre
+        public double Antes, Responde;                     // onde estava no começo do quadro; quanto falta para responder ao latido do outro
         public readonly Stack<IEnumerator> Pilha = new Stack<IEnumerator>();
         public bool Ocupado { get { return NaMao || Y > 0 || Vy != 0; } }
     }
@@ -47,13 +48,15 @@ namespace JoaoEAna
             if (sim) Chegar(c);
         }
         /// <summary>Fim ou interrupção de uma cena: ele volta a cuidar da própria vida.</summary>
-        void VoltarAoNormal(Cachorro c) { c.NaCena = c.ComBola = false; c.Fala = null; c.Pilha.Clear(); c.Pilha.Push(Vida(c)); }
+        void VoltarAoNormal(Cachorro c) { c.NaCena = c.ComBola = false; c.Fala = null; c.Responde = 0; c.Pilha.Clear(); c.Pilha.Push(Vida(c)); }
         void LimparCaes() { if (bola != null) Particulas.Remove(bola); bola = null; foreach (var c in Caes) if (c.NaCena) VoltarAoNormal(c); }
 
         void AvancarCaes()
         {
+            foreach (var c in Caes) c.Antes = c.X;      // os dois decidem com as mesmas posições, senão ambos acham que estão atrás
             foreach (var c in Ligados)
             {
+                if (c.Responde > 0 && (c.Responde -= dt) <= 0 && !c.NaCena && !c.Ocupado) Alegrar(c);
                 if (!c.NaCena && !c.Ocupado) Passo(c.Pilha);
                 if (!c.NaMao) Cair(c);
                 TrocarDeTela(c); c.T += dt; if (c.Fala != null && (c.FalaT -= dt) <= 0) c.Fala = null;
@@ -62,10 +65,9 @@ namespace JoaoEAna
         /// <summary>Clicaram nele: late, pula e solta corações, e o outro responde. O casal nem para o que está fazendo.</summary>
         void CarinhoNoCao(Cachorro c)
         {
-            Coracoes(c, 5); if (c.NaCena) return; var o = Outro(c);
-            c.Pilha.Clear(); c.Pilha.Push(Vida(c)); c.Pilha.Push(Alegria(c));
-            if (o.Ligado && !o.NaCena && !o.Ocupado) { o.Pilha.Clear(); o.Pilha.Push(Vida(o)); o.Pilha.Push(Depois(1.3, Alegria(o))); }
+            Coracoes(c, 5); if (c.NaCena) return; Alegrar(c); Outro(c).Responde = 1.3;
         }
+        void Alegrar(Cachorro c) { c.Pilha.Clear(); c.Pilha.Push(Vida(c)); c.Pilha.Push(Alegria(c)); }
         IEnumerator Alegria(Cachorro c) { yield return Latir(c, 1); yield return Abanar(c, 1.6, true); }
         void Coracoes(Cachorro c, int n) { for (int i = 0; i < n; i++) SoltarUm(c, "coracao", Sorteia(-18, 18), Sorteia(56, 72), .75); }
         void Pegaram(Cachorro c)
@@ -128,8 +130,8 @@ namespace JoaoEAna
         }
         void Andar(Cachorro c, double falta, bool correndo)
         {
-            c.Dir = Math.Sign(falta); var o = Outro(c); double frente = (o.X - c.X) * c.Dir;
-            bool atras = !c.NaCena && o.Ligado && !o.Ocupado && o.Dir == c.Dir && (o.Anim == "corre" || o.Anim == "anda") && frente < 52 * Escala && (frente > 0 || frente == 0 && !c.DaAna);      // os dois indo juntos: quem está atrás segura o passo
+            c.Dir = Math.Sign(falta); var o = Outro(c); double frente = (o.Antes - c.Antes) * c.Dir;
+            bool atras = !c.NaCena && o.Ligado && !o.Ocupado && o.Dir == c.Dir && (o.Anim == "corre" || o.Anim == "anda") && frente < 52 * Escala && frente > (c.DaAna ? 14 : -14) * Escala;      // os dois indo juntos: quem está atrás segura o passo (lado a lado, é o Thor)
             double passo = Math.Min((correndo ? 200 : 62) * (atras ? .55 : 1) * Escala * dt, Math.Abs(falta)); c.Anim = correndo ? "corre" : "anda"; c.X += c.Dir * passo; c.Andou += passo / Escala;
         }
         IEnumerator CaoAte(Cachorro c, Func<double> onde)      // usado nas cenas: corre até um lugar, mesmo que ele mude
@@ -171,10 +173,10 @@ namespace JoaoEAna
         IEnumerator Bolinha()                       // o João joga duas vezes; com os dois cachorros, uma para cada um
         {
             var caes = Ligados; if (caes.Count == 0) yield break; if (caes.Count == 2 && sorte.Next(2) == 0) caes.Reverse();
-            yield return Todos(caes, Vez); var aqui = Mundo.Em(Ele.X); bool direita = aqui.Fim - Ela.X > Ele.X - aqui.Ini; int lado = direita ? 1 : -1;
+            yield return Todos(caes, Vez); var aqui = Mundo.Em(Ele.X); Func<double> ini = () => Math.Min(Ele.X, Ela.X), fim = () => Math.Max(Ele.X, Ela.X); bool direita = aqui.Fim - fim() > ini() - aqui.Ini; int lado = direita ? 1 : -1;
             Func<int, double> posto = k =>          // quem joga espera do lado com mais espaço; o outro, do outro lado do casal (ou atrás, se não couber)
             {
-                double a = direita ? Ela.X : Ele.X, b = direita ? Ele.X : Ela.X; if (k == 0) return a + lado * 62 * Escala;
+                double a = direita ? fim() : ini(), b = direita ? ini() : fim(); if (k == 0) return a + lado * 62 * Escala;
                 double x = b - lado * 72 * Escala; return Cabe(x, a) ? x : a + lado * 126 * Escala;
             };
             yield return Todos(caes, c => CaoAte(c, () => posto(caes.IndexOf(c)))); foreach (var c in caes) c.Dir = lado;
@@ -200,7 +202,7 @@ namespace JoaoEAna
         IEnumerator PegaPega()                      // um corre atrás do outro em volta do casal, e depois trocam
         {
             var caes = Ligados; if (caes.Count < 2) yield break; if (sorte.Next(2) == 0) caes.Reverse();
-            yield return Todos(caes, Vez); foreach (var c in caes) yield return Latir(c, 1);
+            yield return Todos(caes, Vez); yield return Todos(caes, c => CaoAte(c, () => Lugar(c))); foreach (var c in caes) yield return Latir(c, 1);
             Dizer(Ela, "olha eles!", 2); Ele.Anim = Ela.Anim = "frente";
             int lado = caes[0].X < (Ele.X + Ela.X) / 2 ? 1 : -1;      // quem foge começa indo para o lado mais longe
             var casal = Cada(Falando(9), Rindo(14));

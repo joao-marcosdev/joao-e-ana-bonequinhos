@@ -51,7 +51,7 @@ namespace JoaoEAna
         public void MudarMundo(Mundo novo, double escala)
         {
             if (novo.Igual(Mundo) && escala == Escala) return;
-            var velho = Mundo; double z = escala / Escala, d = Math.Abs(Ele.X - Ela.X), m = (Ele.X + Ela.X) / 2; bool perto = d < 150 * Escala, naMao = Ele.NaMao || Ela.NaMao || Par.NaMao, recomeca = false;
+            var velho = Mundo; double z = escala / Escala, d = Math.Abs(Ele.X - Ela.X), m = (Ele.X + Ela.X) / 2; bool perto = d < 175 * Escala, naMao = Ele.NaMao || Ela.NaMao || Par.NaMao, recomeca = false;
             Func<Tela, Tela> achar = t => novo.Telas.FirstOrDefault(n => n.Nome == t.Nome);
             Func<double, double> levar = x =>
             {

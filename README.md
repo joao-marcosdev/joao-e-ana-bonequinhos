@@ -24,12 +24,12 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 
 ## O que o casal faz
 
-- 28 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
-- No programa do casal, os cachorros Gucci, da Ana, e Thor, do João, seguem os dois, reagem ao que eles fazem e têm mais 5 cenas: chamar cada um, bolinha, pega-pega e foto
+- 33 cenas, no programa do casal e na extensão, sorteadas ou escolhidas no menu
+- Os cachorros Gucci, da Ana, e Thor, do João, seguem os dois e reagem ao que eles fazem. Cinco das cenas são com eles: chamar cada um, bolinha, pega-pega e foto
 - Nas cenas em que um faz algo, o outro reage
 - João se declara uma vez a cada 5 minutos, sempre com um apelido diferente do anterior
 - Lembretes de beber água e de comer, na extensão (começam desligados)
-- Clique para ganhar um beijo; arraste com o mouse e solte para ver a queda
+- Clique no casal para ganhar um beijo, ou em um cachorro para ele latir; arraste com o mouse e solte para ver a queda
 - Nomes em cima da cabeça, no estilo Minecraft
 - Três tamanhos, e opção de esconder
 - No Windows, com mais de um monitor, o menu escolhe em qual eles ficam ou se andam entre todos, e dá para arrastar de um para o outro
@@ -38,7 +38,7 @@ O Windows pode mostrar um aviso ao abrir o programa, porque ele não tem assinat
 
 <p align="center">
   <img src="imagens/novas-cenas.png" alt="Doze cenas do casal: declaração, nerd, Game Boy, soneca, maquiagem, selfie, perdão, ciúme, Monster, música e pizza"><br>
-  <sub><b>Algumas das 28 cenas.</b> 1ª linha: declaração, João nerd, torcida no Game Boy e foto do João dormindo. 2ª: maquiagem pronta, selfie, pedido de perdão e ciúme do beijo na tela. 3ª: Ana oferece um Monster, João bebe, os dois dançam e comem pizza.</sub>
+  <sub><b>Algumas das 33 cenas.</b> 1ª linha: declaração, João nerd, torcida no Game Boy e foto do João dormindo. 2ª: maquiagem pronta, selfie, pedido de perdão e ciúme do beijo na tela. 3ª: Ana oferece um Monster, João bebe, os dois dançam e comem pizza.</sub>
 </p>
 
 <p align="center">
@@ -76,6 +76,7 @@ O código fica em `windows-separados/`. O mesmo projeto gera os dois programas:
 |---|---|---|
 | Linguagem | C#, Windows Forms, .NET Framework 4.6 | JavaScript, Manifest V3 |
 | Cenas e movimento | `Historia.cs`, `Cenas.cs` | `historia.js` |
+| Gucci e Thor | `Cachorros.cs` | `cachorros.js` |
 | Desenho | `Desenhos.cs` | `desenhos.js`, `pagina.js` |
 | Tela | `Janela.cs`: janela transparente pixel a pixel | `pagina.js`: canvas em shadow DOM |
 | Menu | `Programa.cs` | `popup.html`, `popup.js` |

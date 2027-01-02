@@ -1,6 +1,6 @@
 /* Menu da extensão: guarda as escolhas e manda os pedidos para a página aberta. */
 const $ = id => document.getElementById(id);
-const PADRAO = { ligado: true, tamanho: 1, nicks: true, pausados: {}, agua: 0, comer: false };
+const PADRAO = { ligado: true, tamanho: 1, nicks: true, gucci: true, thor: true, pausados: {}, agua: 0, comer: false };
 
 (async () => {
   const config = { ...PADRAO, ...await chrome.storage.sync.get(PADRAO) };
@@ -9,8 +9,8 @@ const PADRAO = { ligado: true, tamanho: 1, nicks: true, pausados: {}, agua: 0, c
   const perguntar = msg => chrome.tabs.sendMessage(aba.id, msg, { frameId: 0 }).catch(() => null);   // null = a página não tem os bonecos
 
   async function desenhar() {
-    $('agua').value = config.agua; $('comer').checked = config.comer; for (const id of ['agua', 'comer', 'nicks']) $(id).disabled = !config.ligado;
-    $('ligado').checked = config.ligado; $('nicks').checked = config.nicks;
+    $('agua').value = config.agua; $('comer').checked = config.comer; for (const id of ['agua', 'comer', 'nicks', 'gucci', 'thor']) $(id).disabled = !config.ligado;
+    $('ligado').checked = config.ligado; $('nicks').checked = config.nicks; $('gucci').checked = config.gucci; $('thor').checked = config.thor;
     $('linha-site').hidden = !site; $('site').textContent = site; $('neste').checked = !config.pausados[site]; $('neste').disabled = !config.ligado;
     for (const b of $('tam').children) b.setAttribute('aria-pressed', +b.dataset.t === config.tamanho);
     const quer = config.ligado && site && !config.pausados[site], r = quer ? await perguntar({ oi: true }) : null;
@@ -23,7 +23,8 @@ const PADRAO = { ligado: true, tamanho: 1, nicks: true, pausados: {}, agua: 0, c
   async function guardar(novo) { Object.assign(config, novo); await chrome.storage.sync.set(novo); setTimeout(desenhar, 120); }
 
   $('ligado').onchange = e => guardar({ ligado: e.target.checked });
-  $('nicks').onchange = e => guardar({ nicks: e.target.checked });
+  for (const id of ['nicks', 'gucci', 'thor']) $(id).onchange = e => guardar({ [id]: e.target.checked });
+  chrome.storage.onChanged.addListener((mudou, onde) => { if (onde === 'sync') for (const id of ['gucci', 'thor']) if (mudou[id]) $(id).checked = config[id] = mudou[id].newValue ?? true; });      // pedir uma cena traz o cachorro escondido de volta
   $('agua').onchange = e => guardar({ agua: +e.target.value });
   $('comer').onchange = e => guardar({ comer: e.target.checked });
   $('neste').onchange = e => { const pausados = { ...config.pausados }; if (e.target.checked) delete pausados[site]; else pausados[site] = true; guardar({ pausados }); };

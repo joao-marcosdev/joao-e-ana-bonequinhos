@@ -95,7 +95,7 @@ namespace JoaoEAna
         static void Simular(double escala, int largura, List<string> todas, StringWriter saida, Action<bool, string> confere)
         {
             var h = new Historia(7) { Largura = largura, Escala = escala }; h.Comecar(); Desenhos.Esquecer();
-            var vistas = new HashSet<string>(); double t = 0, declarou = -999; int vezes = 0; var sorte = new Random(3); Boneco mao = null; string antes = ""; int parado = 0; string fotoAntes = ""; bool pediu = false; var caoFez = new HashSet<string>(); int bolaPresa = 0; var caoMal = new int[4];
+            var vistas = new HashSet<string>(); double t = 0, declarou = -999; int vezes = 0; var sorte = new Random(3); Boneco mao = null; string antes = ""; int parado = 0; string fotoAntes = ""; bool pediu = false; var caoFez = new HashSet<string>(); int bolaPresa = 0; var caoMal = new int[7];
             using (var b = new Bitmap((int)(340 * escala), (int)(270 * escala), PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(b))
             {
                 Desenhos.Nitido(g);
@@ -136,6 +136,7 @@ namespace JoaoEAna
             saida.WriteLine("escala " + escala + " largura " + largura + ": " + vistas.Count + " cenas em " + (int)(t / 60) + " min; declarações " + vezes);
         }
         /// <summary>Os cachorros: sempre com desenho, na tela, e sem ficar parados em cima do casal ou um do outro.</summary>
+        static readonly double[] ultimoX = new double[2];
         static void Caes(Historia h, double largura, string onde, HashSet<string> fez, int[] mal, Action<bool, string> confere)
         {
             bool cena = new[] { "gucci", "thor", "bolinha", "pegapega", "fotocaes" }.Contains(h.CenaAtual);
@@ -152,6 +153,8 @@ namespace JoaoEAna
             mal[2] = a.Ligado && b.Ligado && !a.Ocupado && !b.Ocupado && !cena && Math.Abs(a.X - b.X) < 40 * h.Escala ? mal[2] + 1 : 0; confere(mal[2] < 130, "um cachorro em cima do outro" + onde + " gucci " + (int)a.X + " thor " + (int)b.X + " ele " + (int)h.Ele.X + " ela " + (int)h.Ela.X + (h.Juntos ? " par " + (int)h.Par.X : "") + " escala " + h.Escala + " monitor " + (int)h.Mundo.Em(a.X).Ini + " a " + (int)h.Mundo.Em(a.X).Fim);
             mal[3] = h.CenaAtual == "pegapega" && a.Anim == "corre" && b.Anim == "corre" && a.Dir == b.Dir && Math.Abs(a.X - b.X) < 28 * h.Escala ? mal[3] + 1 : 0;      // o normal é 60; dobrar o tamanho no meio da corrida deixa uns 30
             confere(mal[3] < 25, "pega-pega grudado" + onde);
+            mal[4] = a.Ligado && b.Ligado && !cena && a.Anim == "corre" && b.Anim == "corre" && a.Dir == b.Dir && !a.Ocupado && !b.Ocupado && Math.Abs(a.X - b.X) < 30 * h.Escala ? mal[4] + 1 : 0; confere(mal[4] < 45, "correndo um em cima do outro" + onde);
+            foreach (var c in h.Caes) { int k = c == a ? 5 : 6; mal[k] = c.Ligado && !c.Ocupado && !c.NaCena && (c.Anim == "corre" || c.Anim == "anda") && c.X == ultimoX[k - 5] ? mal[k] + 1 : 0; ultimoX[k - 5] = c.X; confere(mal[k] < 12, c.Placa + " congelado no meio do passo" + onde); }
             confere(a.Fala == null || b.Fala == null, "dois latidos ao mesmo tempo" + onde);
         }
         static int Pintados(Historia h, Boneco b)      // pontos pintados na janela dele ou dela, com escala 1
@@ -208,7 +211,7 @@ namespace JoaoEAna
             var passo = System.Diagnostics.Stopwatch.StartNew(); int rodadas = 0, quadros = 0;
             for (int sem = semente * 1000; passo.Elapsed.TotalSeconds < 40; sem++, rodadas++)
             {
-                var s = new Random(sem); int larg = 1920; double esc = 1; var h = new Historia(sem) { Largura = larg, Escala = esc }; h.Comecar(); Boneco mao = null; int juntosAMais = 0, foraDemais = 0, bolaPresa = 0; var caoMal = new int[4]; var caoFez = new HashSet<string>(); bool eleEntrou = false, elaEntrou = false;
+                var s = new Random(sem); int larg = 1920; double esc = 1; var h = new Historia(sem) { Largura = larg, Escala = esc }; h.Comecar(); Boneco mao = null; int juntosAMais = 0, foraDemais = 0, bolaPresa = 0; var caoMal = new int[7]; var caoFez = new HashSet<string>(); bool eleEntrou = false, elaEntrou = false;
                 using (var im = new Bitmap(340 * 4, 270 * 4, PixelFormat.Format32bppPArgb)) using (var g = Graphics.FromImage(im))
                 for (int i = 0; i < 12000; i++, quadros++)
                 {
